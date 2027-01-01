@@ -421,10 +421,11 @@ button:disabled{opacity:.55;cursor:not-allowed}
    </div>
 
    <div class="chartControls">
-    <button id="tLevels" type="button">Key levels</button>
-    <button id="tFib" type="button">Fibonacci</button>
-    <button id="tZones" type="button">Setup zones</button>
-    <button id="chartReset" type="button">Latest</button>
+ <button id="tLevels" type="button">Key levels</button>
+ <button id="tFib" type="button">Fibonacci</button>
+ <button id="tZones" type="button">Setup zones</button>
+ <button id="chartReset" type="button">Latest</button>
+ <button id="tTrade" type="button">Trade levels</button>
    </div>
 
    <div class="muted">
@@ -442,7 +443,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     <span><i class="dot" style="background:#70b7ff"></i>HTF reference</span>
     <span><i class="dot" style="background:#ffc66d"></i>Sweep</span>
     <span><i class="dot" style="background:#d49bff"></i>CISD</span>
-    <span><i class="dot" style="background:#43d6a0"></i>FVG / IMB</span>
+    <span><i class="dot" style="background:#4db6ac"></i>FVG / IMB</span>
    </div>
 
    <div class="fine" style="margin-top:8px">
@@ -940,7 +941,8 @@ var seq=0;
 var show={
  tLevels:false,
  tFib:false,
- tZones:false
+ tZones:false,
+ tTrade:false
 };
 
 function digits(){
@@ -1124,13 +1126,13 @@ function drawChart(candles,levels,scan,signal){
   line(m.ob_high,'OB high','#ffb74d',0);
  }
 
- /* Active signal levels: exact saved Entry, SL, TP1 and TP2. */
- if(signal){
-  line(Number(signal.entry_price),'ENTRY','#ffc66d',0);
-  line(Number(signal.stop_loss),'STOP LOSS','#ff7b83',0);
-  line(Number(signal.take_profit_1),'TP1','#43d6a0',0);
-  line(Number(signal.take_profit_2),'TP2','#70b7ff',0);
- }
+/* Active signal levels: exact saved Entry, SL, TP1 and TP2. */
+if(signal&&show.tTrade){
+ line(Number(signal.entry_price),'ENTRY','#ffc66d',0);
+ line(Number(signal.stop_loss),'STOP LOSS','#ff7b83',0);
+ line(Number(signal.take_profit_1),'TP1','#43d6a0',0);
+ line(Number(signal.take_profit_2),'TP2','#70b7ff',0);
+}
 
  var marks=[];
 
@@ -1491,7 +1493,7 @@ document.getElementById('timeframe').addEventListener('change',function(){
 
 /* Chart display controls */
 [
- 'tLevels','tFib','tZones'
+ 'tLevels','tFib','tZones','tTrade'
 ].forEach(function(id){
  document.getElementById(id).addEventListener('click',function(){
   show[id]=!show[id];
