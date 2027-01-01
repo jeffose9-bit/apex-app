@@ -297,6 +297,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
  <button data-tab="decisions">Decision trail</button>
  <button data-tab="signals">Signals</button>
  <button data-tab="analysis">Market analysis</button>
+ <button data-tab="agents">AI & Agents</button>
  <button data-tab="news">News</button>
 </nav>
 
@@ -478,6 +479,48 @@ button:disabled{opacity:.55;cursor:not-allowed}
  </div>
 </section>
 
+ <section id="agents" class="panel">
+ <div class="section">
+
+  <div class="sectionHead">
+   <div class="heading">APEX Specialist Agent Council</div>
+   <span class="tag">MULTI-AGENT REVIEW</span>
+  </div>
+
+  <p class="muted">
+   Request an independent review from the existing APEX specialist agents.
+  </p>
+
+  <div class="toolbar">
+   <select id="agentsSymbol">
+    <option>EUR/USD</option>
+    <option>BTC/USD</option>
+   </select>
+
+   <button id="runAgents" type="button">
+    Run agent council
+   </button>
+  </div>
+
+  <div id="agentsStatus" class="reason">
+   Select a market and run the specialist review.
+  </div>
+
+  <div class="heading" style="margin:15px 0 8px">
+   Council report
+  </div>
+
+  <pre id="agentsResult" class="analysisResult">No agent review requested yet.</pre>
+
+  <div id="agentsTime" class="muted"></div>
+
+  <p class="fine">
+   The agent council is advisory only. Its report does not create,
+   approve or execute a live trade signal.
+  </p>
+
+ </div>
+</section>
 <section id="news" class="panel">
  <div class="heading">Economic calendar records</div>
  <div id="newsRows"></div>
@@ -1307,6 +1350,61 @@ async function runBias(){
   button.textContent='Analyse market';
  }
 }
+  async function runAgents(){
+ var button=document.getElementById('runAgents');
+ var output=document.getElementById('agentsResult');
+ var status=document.getElementById('agentsStatus');
+ var stamp=document.getElementById('agentsTime');
+ var symbol=document.getElementById('agentsSymbol').value;
+
+ if(!tg||!tg.initData){
+  status.textContent='Open APEX from Telegram to authenticate.';
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent='Council running…';
+ status.textContent='Specialist agents are reviewing '+symbol+'.';
+ output.textContent='Waiting for the council report…';
+ stamp.textContent='';
+
+ try{
+  var response=await fetch(
+   'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
+   {
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({
+     action:'agents',
+     initData:tg.initData,
+     symbol:symbol
+    })
+   }
+  );
+
+  var data=await response.json();
+
+  if(!response.ok){
+   throw Error(data.error||'Agent council request failed.');
+  }
+
+  if(!data.report){
+   throw Error('No council report was returned.');
+  }
+
+  output.textContent=data.report;
+  status.textContent='Agent council completed for '+symbol+'.';
+  stamp.textContent='Completed: '+
+   new Date(data.completed_at||Date.now()).toLocaleString();
+
+ }catch(error){
+  output.textContent='No council report available.';
+  status.textContent=error.message||'Agent council failed.';
+ }finally{
+  button.disabled=false;
+  button.textContent='Run agent council';
+ }
+  }
 
 /* Existing dashboard navigation. */
 
@@ -1341,6 +1439,7 @@ document.getElementById('refresh').onclick=load;
 /* New Market Analysis button. */
 
 document.getElementById('runBias').onclick=runBias;
+  document.getElementById('runAgents').onclick=runAgents;
 
 /* Start dashboard and preserve existing refresh interval. */
 
