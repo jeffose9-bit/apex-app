@@ -232,6 +232,70 @@ button:disabled{opacity:.55;cursor:not-allowed}
  padding:12px;
  min-height:100px
 }
+
+/* Active trade overlay summary */
+.tradeOverlay{
+ margin-top:12px;
+ padding:12px;
+ border:1px solid #35506e;
+ border-radius:12px;
+ background:#0b1929
+}
+.tradeOverlayHead{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-bottom:9px
+}
+.tradeOverlayTitle{
+ font-size:12px;
+ font-weight:850;
+ letter-spacing:.5px
+}
+.tradeOverlayStatus{
+ font-size:10px;
+ border:1px solid var(--line);
+ border-radius:20px;
+ padding:4px 8px;
+ color:var(--muted)
+}
+.tradeOverlayStatus.active{
+ color:var(--green);
+ border-color:#26795d
+}
+.tradeOverlayGrid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px
+}
+.tradeLevel{
+ background:#101f32;
+ border:1px solid var(--line);
+ border-radius:9px;
+ padding:9px
+}
+.tradeLevel .k{
+ font-size:10px;
+ color:var(--muted)
+}
+.tradeLevel .v{
+ margin-top:4px;
+ font-size:15px;
+ font-weight:850;
+ overflow-wrap:anywhere
+}
+.tradeLevel.entry .v{color:var(--amber)}
+.tradeLevel.stop .v{color:var(--red)}
+.tradeLevel.tp .v{color:var(--green)}
+.tradeOverlayNote{
+ margin-top:9px;
+ color:var(--muted);
+ font-size:10px;
+ line-height:1.5
+}
+
 @media(min-width:720px){
  body{padding:24px}
  .marketGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -244,6 +308,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
  }
  .mainGrid .section{margin:0}
  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .tradeOverlayGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .chartWrap{
  height:440px!important;
@@ -344,6 +409,15 @@ button:disabled{opacity:.55;cursor:not-allowed}
    <div class="chartWrap">
     <div id="ohlc"></div>
     <div id="chart" aria-label="Archived candlestick chart"></div>
+   </div>
+
+   <!-- Active signal levels are inserted here by the JavaScript. -->
+   <div id="tradeOverlay" class="tradeOverlay">
+    <div class="tradeOverlayHead">
+     <div class="tradeOverlayTitle">ACTIVE TRADE LEVELS</div>
+     <span class="tradeOverlayStatus">CHECKING SIGNAL</span>
+    </div>
+    <div class="empty">Checking for an active validated setup…</div>
    </div>
 
    <div class="chartControls">
@@ -479,7 +553,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
  </div>
 </section>
 
- <section id="agents" class="panel">
+<section id="agents" class="panel">
  <div class="section">
 
   <div class="sectionHead">
@@ -521,6 +595,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
  </div>
 </section>
+
 <section id="news" class="panel">
  <div class="heading">Economic calendar records</div>
  <div id="newsRows"></div>
@@ -540,9 +615,8 @@ button:disabled{opacity:.55;cursor:not-allowed}
 
 </div>
 </main>
-
 <script>
- (function(){
+(function(){
 var tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand()}
 
@@ -554,7 +628,7 @@ var lastData=null;
 var timer=null;
 
 function esc(v){
- return String(v==null?'—':v).replace(/[&<>"]/g,function(c){
+ return String(v==null?'—':v).replace(/[&<>\"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]
  });
 }
@@ -569,6 +643,89 @@ function scanFor(d,s){
  return (d.scans||[]).find(function(x){
   return x.symbol===s
  })||null;
+}
+
+/* Only display saved, active, unexpired signals with complete levels. */
+function activeSignalFor(d,symbol){
+ var signals=d.active_signals||[];
+ var now=Date.now();
+
+ return signals.find(function(x){
+  var expiry=x.expires_at?Date.parse(x.expires_at):0;
+  var direction=String(x.direction||'').toUpperCase();
+  var state=String(x.status||'').toUpperCase();
+
+  return x.symbol===symbol&&
+   ['ACTIVE','ENTRY_TRIGGERED','TP1_HIT'].includes(state)&&
+   Number.isFinite(expiry)&&expiry>now&&
+   ['BUY','SELL'].includes(direction)&&
+   [
+    x.entry_price,
+    x.stop_loss,
+    x.take_profit_1,
+    x.take_profit_2
+   ].every(function(v){
+    return Number.isFinite(Number(v))&&Number(v)>0
+   });
+ })||null;
+}
+
+/* Draw the trade summary directly below the chart. */
+function renderTradeOverlay(signal){
+ var panel=document.getElementById('tradeOverlay');
+ if(!panel)return;
+
+ if(!signal){
+  panel.innerHTML=
+   '<div class="tradeOverlayHead">'+
+    '<div class="tradeOverlayTitle">ACTIVE TRADE LEVELS</div>'+
+    '<span class="tradeOverlayStatus">NO ACTIVE SETUP</span>'+
+   '</div>'+
+   '<div class="empty">NO ACTIVE VALIDATED SETUP</div>'+
+   '<div class="tradeOverlayNote">'+
+    'Entry, Stop Loss, TP1 and TP2 will appear here only when an unexpired active signal is available.'+
+   '</div>';
+  return;
+ }
+
+ var entry=Number(signal.entry_price);
+ var sl=Number(signal.stop_loss);
+ var tp1=Number(signal.take_profit_1);
+ var tp2=Number(signal.take_profit_2);
+ var risk=Math.abs(entry-sl);
+
+ var rr1=risk>0?Math.abs(tp1-entry)/risk:null;
+ var rr2=risk>0?Math.abs(tp2-entry)/risk:null;
+
+ panel.innerHTML=
+  '<div class="tradeOverlayHead">'+
+   '<div class="tradeOverlayTitle">ACTIVE TRADE LEVELS · '+esc(signal.direction)+'</div>'+
+   '<span class="tradeOverlayStatus active">'+esc(signal.status)+'</span>'+
+  '</div>'+
+  '<div class="tradeOverlayGrid">'+
+   '<div class="tradeLevel entry">'+
+    '<div class="k">ENTRY</div>'+
+    '<div class="v">'+fmt(entry)+'</div>'+
+   '</div>'+
+   '<div class="tradeLevel stop">'+
+    '<div class="k">STOP LOSS</div>'+
+    '<div class="v">'+fmt(sl)+'</div>'+
+   '</div>'+
+   '<div class="tradeLevel tp">'+
+    '<div class="k">TAKE PROFIT 1</div>'+
+    '<div class="v">'+fmt(tp1)+'</div>'+
+   '</div>'+
+   '<div class="tradeLevel tp">'+
+    '<div class="k">TAKE PROFIT 2</div>'+
+    '<div class="v">'+fmt(tp2)+'</div>'+
+   '</div>'+
+  '</div>'+
+  '<div class="tradeOverlayNote">'+
+   'Risk/reward: TP1 '+(rr1==null?'—':'1:'+rr1.toFixed(2))+
+   ' · TP2 '+(rr2==null?'—':'1:'+rr2.toFixed(2))+
+   '<br>Signal created: '+esc(new Date(signal.created_at).toLocaleString())+
+   '<br>These are saved signal levels, not a live market quote.'+
+  '</div>';
 }
 
 function stageState(state){
@@ -870,14 +1027,15 @@ function line(price,title,color,style){
    price:Number(price),
    title:title,
    color:color,
-   lineWidth:1,
+   lineWidth:2,
    lineStyle:style,
    axisLabelVisible:true
   })
  );
 }
 
-function drawChart(candles,levels,scan){
+/* Draw archived candles, reference levels and active trade levels. */
+function drawChart(candles,levels,scan,signal){
  if(!window.LightweightCharts){
   document.getElementById('ohlc').textContent=
    'Chart library did not load. Close and reopen.';
@@ -893,7 +1051,6 @@ function drawChart(candles,levels,scan){
 
   if(!Number.isFinite(ms))return;
 
-  /* Use UTC Unix seconds. Do not subtract the device timezone. */
   var t=Math.floor(ms/1000);
 
   seen[t]={
@@ -937,6 +1094,7 @@ function drawChart(candles,levels,scan){
  var m=scan&&scan.details&&
   scan.details.measurements||{};
 
+ /* Existing reference levels. */
  (levels||[]).forEach(function(l){
   if(l.kind==='fib'){
    if(show.tFib){
@@ -966,6 +1124,14 @@ function drawChart(candles,levels,scan){
   line(m.ob_high,'OB high','#ffb74d',0);
  }
 
+ /* Active signal levels: exact saved Entry, SL, TP1 and TP2. */
+ if(signal){
+  line(Number(signal.entry_price),'ENTRY','#ffc66d',0);
+  line(Number(signal.stop_loss),'STOP LOSS','#ff7b83',0);
+  line(Number(signal.take_profit_1),'TP1','#43d6a0',0);
+  line(Number(signal.take_profit_2),'TP2','#70b7ff',0);
+ }
+
  var marks=[];
 
  [
@@ -976,7 +1142,6 @@ function drawChart(candles,levels,scan){
 
   if(!Number.isFinite(ms)||!rows.length)return;
 
-  /* Use the same UTC timestamp basis as archived candles. */
   var t=Math.floor(ms/1000);
 
   var hit=rows.find(function(r){
@@ -1001,450 +1166,353 @@ function drawChart(candles,levels,scan){
  series.setMarkers(marks);
  legend(rows[rows.length-1]);
 }
-
 function latest(){
- if(!chart||!rows.length)return;
+ if(chart)chart.timeScale().fitContent();
+}
 
- chart.priceScale('right').applyOptions({
-  autoScale:true
- });
+function renderMarkets(data){
+ var target=document.getElementById('markets');
+ if(!target)return;
 
- chart.timeScale().setVisibleLogicalRange({
-  from:Math.max(0,rows.length-70),
-  to:rows.length+3
+ var symbols=['EUR/USD','BTC/USD'];
+
+ target.innerHTML=symbols.map(function(symbol){
+  var scan=scanFor(data,symbol);
+  var active=symbol===selectedSymbol?' selected':'';
+  var state=scan?String(scan.status||'NO SCAN'):'NO SCAN';
+  var bias=scan?String(scan.bias||'UNKNOWN'):'UNKNOWN';
+
+  return '<button class="market'+active+'" data-market="'+esc(symbol)+'">'+
+   '<strong>'+esc(symbol)+'</strong>'+
+   '<div class="state">'+esc(state)+'</div>'+
+   '<div class="muted">Bias: '+esc(bias)+'</div>'+
+  '</button>';
+ }).join('');
+
+ target.querySelectorAll('[data-market]').forEach(function(button){
+  button.addEventListener('click',function(){
+   selectedSymbol=button.getAttribute('data-market');
+   document.getElementById('symbol').value=selectedSymbol;
+   render(lastData);
+  });
  });
 }
 
-function bindChartControls(){
- ['tLevels','tFib','tZones'].forEach(function(id){
-  var b=document.getElementById(id);
+function renderDecision(data){
+ var scan=scanFor(data,selectedSymbol);
+ var target=document.getElementById('decisionSummary');
+ var badge=document.getElementById('decisionState');
 
-  b.onclick=function(){
-   show[id]=!show[id];
-
-   b.classList.toggle('on',show[id]);
-
-   if(lastData){
-    var s=scanFor(lastData,selectedSymbol);
-
-    drawChart(
-     lastData.candles||[],
-     levelList(s),
-     s
-    );
-   }
-  };
- });
-
- document.getElementById('chartReset').onclick=function(){
-  if(chart)latest();
- };
-
- if(tg&&tg.disableVerticalSwipes){
-  tg.disableVerticalSwipes();
+ if(!scan){
+  target.innerHTML='<div class="empty">No saved scan available.</div>';
+  badge.textContent='NO SCAN';
+  return;
  }
-}
 
-function renderMarkets(d){
- document.getElementById('markets').innerHTML=
-  ['EUR/USD','BTC/USD'].map(function(s){
-   var x=scanFor(d,s);
-   var active=s===selectedSymbol;
+ badge.textContent=scan.status||'UNKNOWN';
 
-   return '<button class="market '+
-    (active?'selected':'')+
-    '" data-market="'+s+'">'+
-    '<strong>'+s+'</strong>'+
-    '<div class="state '+
-    (x?(x.candidate?'good':'wait'):'bad')+'">'+
-    (x?(x.candidate?'CANDIDATE':'NO VALID SETUP'):'NO SCAN DATA')+
-    '</div>'+
-    '<div class="muted">'+
-    (x?'Last scan '+esc(new Date(x.scanned_at).toLocaleTimeString()):'No saved scan')+
-    '</div>'+
-    '</button>';
-  }).join('');
-
- document.querySelectorAll('[data-market]').forEach(function(b){
-  b.onclick=function(){
-   selectedSymbol=b.dataset.market;
-
-   document.getElementById('symbol').value=
-    selectedSymbol;
-
-   load();
-  };
- });
-}
-
-function renderDecision(d){
- var scan=scanFor(d,selectedSymbol);
-
- var stages=getStages(
-  scan,
-  d.candles||[]
- );
-
- var z=scan&&scan.details||{};
- var m=z.measurements||{};
-
- var reason=m.rejection_reason||
-  z.signal_eligibility_reason||
-  z.note||
-  'No rejection reason was stored.';
-
- document.getElementById('decisionState').textContent=
-  scan?
-   (scan.candidate?'CANDIDATE':'NO SETUP'):
-   'NO SCAN';
-
- document.getElementById('decisionSummary').innerHTML=
-  scan?
-   '<div class="row"><span>Market</span><b>'+
-   esc(selectedSymbol)+'</b></div>'+
-   '<div class="row"><span>Scan time</span><b>'+
-   esc(new Date(scan.scanned_at).toLocaleString())+
-   '</b></div>'+
-   '<div class="row"><span>Strategy</span><b>'+
-   'CRT · CISD · IRL v2</b></div>'+
-   '<div class="reason">'+esc(reason)+'</div>':
-
-   '<div class="empty">No scanner record available.</div>';
+ target.innerHTML=
+  '<div class="decision">'+
+   '<div class="stepTop">'+
+    '<strong>'+esc(scan.symbol)+'</strong>'+
+    '<span class="pill '+(
+     String(scan.status||'').includes('VALID')?'pass':'wait'
+    )+'">'+esc(scan.status||'UNKNOWN')+'</span>'+
+   '</div>'+
+   '<p>'+esc(scan.reason||scan.message||'No reason saved.')+'</p>'+
+  '</div>';
 
  document.getElementById('miniStages').innerHTML=
-  stages.slice(0,4).map(stageHtml).join('');
+  getStages(scan,rows).map(stageHtml).join('');
 
  document.getElementById('stageTrail').innerHTML=
-  stages.map(stageHtml).join('');
+  '<div class="section">'+
+   '<div class="heading">'+esc(selectedSymbol)+' validation route</div>'+
+   getStages(scan,rows).map(stageHtml).join('')+
+  '</div>';
+
+ document.getElementById('trailSymbol').textContent=selectedSymbol;
 
  document.getElementById('fullReason').textContent=
-  reason;
-
- document.getElementById('trailSymbol').textContent=
-  selectedSymbol+' · '+(scan?scan.status:'NO SCAN');
+  scan.reason||scan.message||'No rejection reason was saved.';
 }
 
-function metric(k,v){
- return '<div class="metric">'+
-  '<div class="k">'+esc(k)+'</div>'+
-  '<div class="v">'+esc(v)+'</div>'+
-  '</div>';
-}
+function renderAcie(data){
+ var target=document.getElementById('acieMetrics');
+ if(!target)return;
 
-function renderAcie(d){
- var s=scanFor(d,selectedSymbol);
+ var scan=scanFor(data,selectedSymbol);
+ var a=scan&&scan.details&&scan.details.acie_math_context||{};
 
- var a=s&&s.details&&
-  s.details.acie_math_context||{};
-
- var vol=a.volatility||{};
- var stat=a.statistical_context||{};
- var ins=a.institutional_context||{};
- var fib=a.fibonacci_dealing_range||{};
- var adr=a.adr20||{};
-
- var arr=[
-  ['Engine',a.engine||'Not recorded'],
-
-  ['H4 ATR(14)',
-   vol.availability==='AVAILABLE'?
-    fmt(vol.h4_atr14):'Unavailable'],
-
-  ['ATR percentile',
-   vol.atr_percentile_vs_available_h4_history==null?
-    'Unavailable':
-    fmt(vol.atr_percentile_vs_available_h4_history)+'%'],
-
-  ['H4 range Z-score',
-   stat.h4_range_z_score==null?
-    'Unavailable':
-    fmt(stat.h4_range_z_score)],
-
-  ['Volatility regime',
-   stat.volatility_regime_observation||'Unavailable'],
-
-  ['ADR20 mean range',
-   adr.availability==='AVAILABLE'?
-    fmt(adr.value):'Unavailable'],
-
-  ['Premium / discount',
-   fib.premium_discount||'Unavailable'],
-
-  ['Anchored VWAP',
-   ins.anchored_vwap||'Unavailable'],
-
-  ['Volume profile',
-   ins.volume_profile||'Unavailable'],
-
-  ['COT',
-   ins.cot_positioning||'Unavailable']
+ var items=[
+  ['Daily range high',a.daily_range_high],
+  ['Daily range low',a.daily_range_low],
+  ['H4 range high',a.h4_range_high],
+  ['H4 range low',a.h4_range_low],
+  ['Previous day high',a.previous_day_high],
+  ['Previous day low',a.previous_day_low]
  ];
 
- document.getElementById('acieMetrics').innerHTML=
-  arr.map(function(x){
-   return metric(x[0],x[1])
-  }).join('');
+ target.innerHTML=items.map(function(x){
+  return '<div class="metric">'+
+   '<div class="k">'+esc(x[0])+'</div>'+
+   '<div class="v">'+fmt(x[1])+'</div>'+
+  '</div>';
+ }).join('');
 }
 
-function renderSignals(d){
- document.getElementById('signalRows').innerHTML=(d.signals||[]).map(function(s){
-  return '<div class="tableCard"><div class="stepTop"><b>'+
-   esc(s.symbol)+' · '+esc(s.direction)+'</b><span class="tag">'+
-   esc(s.status)+'</span></div>'+
-   '<div class="row"><span>Entry</span><b>'+fmt(s.entry_price)+'</b></div>'+
-   '<div class="row"><span>Stop loss</span><b>'+fmt(s.stop_loss)+'</b></div>'+
-   '<div class="row"><span>TP1 / TP2</span><b>'+
-   fmt(s.take_profit_1)+' / '+fmt(s.take_profit_2)+'</b></div>'+
-   '<div class="muted">'+esc(new Date(s.created_at).toLocaleString())+
-   '</div></div>';
- }).join('')||'<div class="empty">No trade signals recorded.</div>';
+function renderSignals(data){
+ var target=document.getElementById('signalRows');
+ if(!target)return;
+
+ var rows=data.active_signals||[];
+
+ if(!rows.length){
+  target.innerHTML='<div class="empty">No active saved signals.</div>';
+  return;
+ }
+
+ target.innerHTML=rows.map(function(s){
+  return '<div class="tableCard">'+
+   '<div class="stepTop">'+
+    '<strong>'+esc(s.symbol)+' · '+esc(s.direction)+'</strong>'+
+    '<span class="pill pass">'+esc(s.status)+'</span>'+
+   '</div>'+
+   '<div class="grid2" style="margin-top:9px">'+
+    '<div class="metric"><div class="k">ENTRY</div><div class="v">'+fmt(s.entry_price)+'</div></div>'+
+    '<div class="metric"><div class="k">STOP LOSS</div><div class="v">'+fmt(s.stop_loss)+'</div></div>'+
+    '<div class="metric"><div class="k">TP1</div><div class="v">'+fmt(s.take_profit_1)+'</div></div>'+
+    '<div class="metric"><div class="k">TP2</div><div class="v">'+fmt(s.take_profit_2)+'</div></div>'+
+   '</div>'+
+   '<div class="fine">Created: '+esc(s.created_at||'—')+'</div>'+
+  '</div>';
+ }).join('');
 }
 
-function renderNews(d){
- document.getElementById('newsRows').innerHTML=(d.news||[]).map(function(n){
-  return '<div class="tableCard"><b>'+esc(n.title)+'</b>'+
-   '<div class="row"><span>Impact / currency</span><b>'+
-   esc(n.impact)+' / '+esc(n.currency)+'</b></div>'+
-   '<div class="row"><span>Event time</span><b>'+
-   esc(n.event_time)+'</b></div>'+
-   '<div class="row"><span>Bias</span><b>'+
-   esc(n.bias||'PENDING')+'</b></div>'+
-   '<div class="row"><span>State</span><b>'+
-   esc(n.state||'UNCONFIRMED')+'</b></div></div>';
- }).join('')||'<div class="empty">No calendar events stored.</div>';
+function renderNews(data){
+ var target=document.getElementById('newsRows');
+ if(!target)return;
+
+ var news=data.news||[];
+
+ if(!news.length){
+  target.innerHTML='<div class="empty">No saved economic calendar records.</div>';
+  return;
+ }
+
+ target.innerHTML=news.map(function(n){
+  return '<div class="tableCard">'+
+   '<strong>'+esc(n.title||n.event||'Economic event')+'</strong>'+
+   '<div class="row"><span>Currency</span><span>'+esc(n.currency||'—')+'</span></div>'+
+   '<div class="row"><span>Impact</span><span>'+esc(n.impact||'—')+'</span></div>'+
+   '<div class="row"><span>Time</span><span>'+esc(n.event_time||n.time||'—')+'</span></div>'+
+   '<p class="fine">'+esc(n.summary||n.description||'')+'</p>'+
+  '</div>';
+ }).join('');
 }
 
-function render(d){
- lastData=d;
- renderMarkets(d);
+function render(data){
+ lastData=data;
 
- var s=scanFor(d,selectedSymbol);
- var candles=d.candles||[];
+ var scan=scanFor(data,selectedSymbol);
+ var signal=activeSignalFor(data,selectedSymbol);
+
+ var candles=(data.candles&&data.candles[selectedSymbol])||[];
+ var levels=levelList(scan);
+
+ renderMarkets(data);
+ renderTradeOverlay(signal);
+ drawChart(candles,levels,scan,signal);
+ renderDecision(data);
+ renderAcie(data);
+ renderSignals(data);
+ renderNews(data);
 
  document.getElementById('chartTitle').textContent=
   selectedSymbol+' · '+selectedTf;
 
- document.getElementById('chartSub').textContent=
-  candles.length+' completed archived candles';
-
  document.getElementById('chartStamp').textContent=
-  candles.length?
-   new Date(candles[candles.length-1].candle_time).toLocaleString():
-   'No candles';
+  data.served_at?
+   new Date(data.served_at).toLocaleTimeString():
+   'Saved data';
 
  document.getElementById('lastClose').textContent=
-  candles.length?
-   'Last archived close: '+fmt(candles[candles.length-1].close):
+  rows.length?
+   'Last archived close: '+fmt(rows[rows.length-1].close):
    'Last archived close: —';
-
- drawChart(candles,levelList(s),s);
- renderDecision(d);
- renderAcie(d);
- renderSignals(d);
- renderNews(d);
-
- status.textContent=
-  'Administrator verified · refreshed '+
-  new Date(d.served_at||Date.now()).toLocaleTimeString()+
-  ' · scanner records update on their own schedule';
 }
 
 async function load(){
- if(!tg||!tg.initData){
-  status.textContent='Open APEX Observatory from the Telegram menu button.';
-  status.className='status err';
-  return;
- }
+ var button=document.getElementById('refresh');
+ if(button)button.disabled=true;
 
- var req=++seq;
+ status.textContent='Loading saved APEX records…';
+ status.classList.remove('err');
 
  try{
-  var r=await fetch(
+  var response=await fetch(
    'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
    {
     method:'POST',
-    headers:{'content-type':'application/json'},
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
-     initData:tg.initData,
+     action:'overview',
+     initData:tg&&tg.initData||'',
      symbol:selectedSymbol,
      timeframe:selectedTf
     })
    }
   );
 
-  var d=await r.json();
+  var result=await response.json();
 
-  if(req!==seq)return;
-  if(!r.ok)throw Error(d.error||'Dashboard access denied');
+  if(!response.ok){
+   throw new Error(result.error||'API request failed');
+  }
+
+  render(result);
 
   app.classList.remove('hidden');
-  render(d);
-  status.className='status';
+  status.textContent='APEX data loaded · '+new Date().toLocaleTimeString();
 
- }catch(e){
-  if(req!==seq)return;
-  status.textContent=e.message||'Dashboard request failed.';
-  status.className='status err';
+ }catch(error){
+  status.textContent='Unable to load: '+error.message;
+  status.classList.add('err');
+ }finally{
+  if(button)button.disabled=false;
  }
 }
-
-/* Market Analysis: use the existing authenticated APEX API. */
 
 async function runBias(){
- var button=document.getElementById('runBias');
- var output=document.getElementById('biasResult');
- var message=document.getElementById('biasStatus');
- var stamp=document.getElementById('biasTime');
  var symbol=document.getElementById('biasSymbol').value;
+ var output=document.getElementById('biasResult');
 
- if(!tg||!tg.initData){
-  message.textContent='Open APEX from Telegram to authenticate.';
-  return;
- }
-
- button.disabled=true;
- button.textContent='Analysing…';
- message.textContent='APEX is analysing '+symbol+'. Please wait.';
- output.textContent='Analysis in progress…';
- stamp.textContent='';
+ document.getElementById('biasStatus').textContent='Requesting market analysis…';
+ output.textContent='Loading…';
 
  try{
   var response=await fetch(
    'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
    {
     method:'POST',
-    headers:{'content-type':'application/json'},
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
-     action:'bias',
-     initData:tg.initData,
-     symbol:symbol
+     action:'study',
+     symbol:symbol,
+     initData:tg&&tg.initData||''
     })
    }
   );
 
-  var data=await response.json();
+  var result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Analysis failed');
 
-  if(!response.ok){
-   throw Error(data.error||'Market analysis request failed.');
-  }
-
-  if(data.analysis==null){
-   throw Error('The API returned no analysis content.');
-  }
-
-  output.textContent=
-   typeof data.analysis==='string'?
-    data.analysis:
-    JSON.stringify(data.analysis,null,2);
-
-  message.textContent='Analysis completed for '+symbol+'.';
-
-  stamp.textContent='Completed: '+
-   new Date(data.completed_at||Date.now()).toLocaleString();
+  output.textContent=JSON.stringify(result,null,2);
+  document.getElementById('biasStatus').textContent='Analysis returned.';
+  document.getElementById('biasTime').textContent=
+   'Received: '+new Date().toLocaleString();
 
  }catch(error){
-  output.textContent='No analysis result available.';
-  message.textContent=error.message||'Analysis failed.';
- }finally{
-  button.disabled=false;
-  button.textContent='Analyse market';
+  output.textContent='Unable to retrieve analysis: '+error.message;
+  document.getElementById('biasStatus').textContent='Analysis request failed.';
  }
 }
-  async function runAgents(){
- var button=document.getElementById('runAgents');
- var output=document.getElementById('agentsResult');
- var status=document.getElementById('agentsStatus');
- var stamp=document.getElementById('agentsTime');
+
+async function runAgents(){
  var symbol=document.getElementById('agentsSymbol').value;
+ var output=document.getElementById('agentsResult');
 
- if(!tg||!tg.initData){
-  status.textContent='Open APEX from Telegram to authenticate.';
-  return;
- }
-
- button.disabled=true;
- button.textContent='Council running…';
- status.textContent='Specialist agents are reviewing '+symbol+'.';
- output.textContent='Waiting for the council report…';
- stamp.textContent='';
+ document.getElementById('agentsStatus').textContent='Requesting council review…';
+ output.textContent='Loading…';
 
  try{
   var response=await fetch(
    'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
    {
     method:'POST',
-    headers:{'content-type':'application/json'},
+    headers:{'Content-Type':'application/json'},
     body:JSON.stringify({
-     action:'agents',
-     initData:tg.initData,
-     symbol:symbol
+     action:'council',
+     symbol:symbol,
+     initData:tg&&tg.initData||''
     })
    }
   );
 
-  var data=await response.json();
+  var result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Council request failed');
 
-  if(!response.ok){
-   throw Error(data.error||'Agent council request failed.');
-  }
-
-  if(!data.report){
-   throw Error('No council report was returned.');
-  }
-
-  output.textContent=data.report;
-  status.textContent='Agent council completed for '+symbol+'.';
-  stamp.textContent='Completed: '+
-   new Date(data.completed_at||Date.now()).toLocaleString();
+  output.textContent=JSON.stringify(result,null,2);
+  document.getElementById('agentsStatus').textContent='Council response received.';
+  document.getElementById('agentsTime').textContent=
+   'Received: '+new Date().toLocaleString();
 
  }catch(error){
-  output.textContent='No council report available.';
-  status.textContent=error.message||'Agent council failed.';
- }finally{
-  button.disabled=false;
-  button.textContent='Run agent council';
+  output.textContent='Unable to retrieve council report: '+error.message;
+  document.getElementById('agentsStatus').textContent='Council request failed.';
  }
+}
+
+/* Tabs */
+document.querySelectorAll('[data-tab]').forEach(function(button){
+ button.addEventListener('click',function(){
+  var id=button.getAttribute('data-tab');
+
+  document.querySelectorAll('[data-tab]').forEach(function(b){
+   b.classList.toggle('active',b===button);
+  });
+
+  document.querySelectorAll('.panel').forEach(function(p){
+   p.classList.toggle('active',p.id===id);
+  });
+
+  if(chart){
+   setTimeout(function(){
+    chart.applyOptions({
+     width:document.getElementById('chart').clientWidth
+    });
+   },50);
   }
-
-/* Existing dashboard navigation. */
-
-bindChartControls();
-
-document.querySelectorAll('[data-tab]').forEach(function(b){
- b.onclick=function(){
-  document.querySelectorAll('[data-tab]').forEach(function(x){
-   x.classList.toggle('active',x===b);
-  });
-
-  document.querySelectorAll('.panel').forEach(function(x){
-   x.classList.toggle('active',x.id===b.dataset.tab);
-  });
- };
+ });
 });
 
-/* Existing market and timeframe controls. */
-
-document.getElementById('symbol').onchange=function(){
+/* Symbol and timeframe */
+document.getElementById('symbol').addEventListener('change',function(){
  selectedSymbol=this.value;
+ chartKey='';
  load();
-};
+});
 
-document.getElementById('timeframe').onchange=function(){
+document.getElementById('timeframe').addEventListener('change',function(){
  selectedTf=this.value;
+ chartKey='';
  load();
-};
+});
 
-document.getElementById('refresh').onclick=load;
+/* Chart display controls */
+[
+ 'tLevels','tFib','tZones'
+].forEach(function(id){
+ document.getElementById(id).addEventListener('click',function(){
+  show[id]=!show[id];
+  this.classList.toggle('on',show[id]);
 
-/* New Market Analysis button. */
+  if(lastData)render(lastData);
+ });
+});
 
-document.getElementById('runBias').onclick=runBias;
-  document.getElementById('runAgents').onclick=runAgents;
+document.getElementById('chartReset').addEventListener('click',latest);
+document.getElementById('refresh').addEventListener('click',load);
+document.getElementById('runBias').addEventListener('click',runBias);
+document.getElementById('runAgents').addEventListener('click',runAgents);
 
-/* Start dashboard and preserve existing refresh interval. */
-
+/* Initial load */
 load();
-timer=setInterval(load,30000);
+
+/* Refresh saved dashboard records every 60 seconds. */
+timer=setInterval(function(){
+ if(!document.hidden)load();
+},60000);
 
 })();
 </script>
