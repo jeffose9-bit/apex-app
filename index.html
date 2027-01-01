@@ -1255,13 +1255,19 @@ function renderAcie(data){
  var scan=scanFor(data,selectedSymbol);
  var a=scan&&scan.details&&scan.details.acie_math_context||{};
 
+ var institutional=a.institutional_context||{};
+ var pd=institutional.previous_completed_day_high_low||{};
+
+ var d1=data.d1_candle||{};
+ var h4=data.h4_candle||{};
+
  var items=[
-  ['Daily range high',a.daily_range_high],
-  ['Daily range low',a.daily_range_low],
-  ['H4 range high',a.h4_range_high],
-  ['H4 range low',a.h4_range_low],
-  ['Previous day high',a.previous_day_high],
-  ['Previous day low',a.previous_day_low]
+  ['Daily range high',d1.high],
+  ['Daily range low',d1.low],
+  ['H4 range high',h4.high],
+  ['H4 range low',h4.low],
+  ['Previous day high',pd.high],
+  ['Previous day low',pd.low]
  ];
 
  target.innerHTML=items.map(function(x){
@@ -1270,6 +1276,20 @@ function renderAcie(data){
    '<div class="v">'+fmt(x[1])+'</div>'+
   '</div>';
  }).join('');
+
+ var times=[];
+ if(d1.candle_time)times.push('D1 completed: '+d1.candle_time);
+ if(h4.candle_time)times.push('H4 completed: '+h4.candle_time);
+
+ var timeInfo=document.getElementById('acieCandleTimes');
+ if(!timeInfo){
+  timeInfo=document.createElement('div');
+  timeInfo.id='acieCandleTimes';
+  timeInfo.className='fine';
+  target.insertAdjacentElement('afterend',timeInfo);
+ }
+ timeInfo.textContent=times.join(' · ')||
+  'Completed candle timestamps unavailable.';
 }
 
 function renderSignals(data){
