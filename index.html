@@ -81,6 +81,8 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<style>.chartWrap{height:440px!important;position:relative;padding:0;overflow:hidden}#chart{width:100%;height:100%;user-select:none;-webkit-user-select:none}#ohlc{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;pointer-events:none}.chartControls button{padding:7px 10px;font-size:12px}.chartControls button.on{border-color:#70b7ff;background:#1d4066}</style>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
 <main class="wrap">
@@ -124,20 +126,14 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
     </select>
     <button id="refresh">Refresh</button>
    </div>
-   <div class="chartWrap"><canvas id="chart" aria-label="Archived candlestick chart"></canvas></div>
+   <div class="chartWrap"><div id="ohlc"></div><div id="chart" aria-label="Archived candlestick chart"></div></div>
    <div class="chartControls">
-    <button id="zoomOut" type="button">− Candle zoom</button>
-    <button id="zoomIn" type="button">+ Candle zoom</button>
-    <button id="chartReset" type="button">Latest candles</button>
-    <button id="priceZoomOut" type="button">Price −</button>
-    <button id="priceZoomIn" type="button">Price +</button>
-    <button id="priceReset" type="button">Reset price</button>
+    <button id="tLevels" type="button">Key levels</button>
+    <button id="tFib" type="button">Fibonacci</button>
+    <button id="tZones" type="button">Setup zones</button>
+    <button id="chartReset" type="button">Latest</button>
    </div>
-   <div class="muted" id="range">Drag to pan · Pinch to zoom</div>
-   <div class="chartHint">
-    Drag the chart left/right to move through candles. Drag up/down to move the price view.
-    Drag the right-hand price scale up/down to expand or compress candles.
-   </div>
+   <div class="muted">Drag to move · Pinch to zoom · Drag the price scale to stretch · Hold for crosshair</div>
    <div class="chartMeta">
     <span class="muted" id="lastClose">Last archived close: —</span>
     <span class="muted">No tick-by-tick quote is displayed</span>
@@ -264,309 +260,87 @@ function levelList(scan){
  return levels.filter(function(x){return Number.isFinite(x.value)});
 }
 
-var view={size:90,back:0,priceZoom:1,priceShift:0,key:''};
-var fingers=new Map(),grab=null;
+var chart=null,series=null,lines=[],chartKey='',rows=[],seq=0,show={tLevels:false,tFib:false,tZones:false};
 
-function shown(total){
- var n=Math.min(view.size,total);
- view.back=Math.max(0,Math.min(view.back,total-n));
- return {n:n,start:total-view.back-n};
+function digits(){return selectedSymbol==='BTC/USD'?2:5}
+function legend(v){
+ var el=document.getElementById('ohlc');
+ if(!v){el.textContent='';return}
+ el.style.color=v.close>=v.open?'#26a69a':'#ef5350';
+ el.textContent=['O','H','L','C'].map(function(k,i){return k+' '+v[['open','high','low','close'][i]].toFixed(digits())}).join('  ');
 }
-
+function makeChart(){
+ var L=window.LightweightCharts;
+ chart=L.createChart(document.getElementById('chart'),{
+  autoSize:true,
+  layout:{background:{color:'#131722'},textColor:'#b2b5be',fontSize:11},
+  grid:{vertLines:{color:'#222631'},horzLines:{color:'#222631'}},
+  crosshair:{mode:L.CrosshairMode.Normal},
+  rightPriceScale:{borderColor:'#363a45',scaleMargins:{top:.1,bottom:.08}},
+  timeScale:{borderColor:'#363a45',timeVisible:true,secondsVisible:false,rightOffset:4}
+ });
+ series=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
+ chart.subscribeCrosshairMove(function(p){legend(p&&p.seriesData&&p.seriesData.get(series)||rows[rows.length-1])});
+}
+function line(price,title,color,style){
+ if(price==null||!Number.isFinite(Number(price)))return;
+ lines.push(series.createPriceLine({price:Number(price),title:title,color:color,lineWidth:1,lineStyle:style,axisLabelVisible:true}));
+}
 function drawChart(candles,levels,scan){
- var canvas=document.getElementById('chart');
- var rect=canvas.getBoundingClientRect();
- var dpr=Math.min(window.devicePixelRatio||1,2);
- var w=Math.max(300,rect.width),h=Math.max(220,rect.height);
- canvas.width=Math.round(w*dpr);
- canvas.height=Math.round(h*dpr);
- var c=canvas.getContext('2d');
- c.scale(dpr,dpr);
- c.clearRect(0,0,w,h);
- c.fillStyle='#081421';
- c.fillRect(0,0,w,h);
-
- if(!candles||!candles.length){
-  c.fillStyle='#91a6bf';
-  c.font='13px system-ui';
-  c.fillText('No archived candles for this market/timeframe.',16,30);
-  return;
- }
-
- var total=candles.length,v0=shown(total);
- candles=candles.slice(v0.start,v0.start+v0.n);
- document.getElementById('range').textContent='Candles '+(v0.start+1)+'–'+(v0.start+v0.n)+' of '+total+' · drag to pan · pinch to zoom';
-
+ if(!window.LightweightCharts){document.getElementById('ohlc').textContent='Chart library did not load. Close and reopen.';return}
+ if(!chart)makeChart();
+ var seen={};
+ (candles||[]).forEach(function(x){
+  var ms=Date.parse(x.candle_time);
+  if(!Number.isFinite(ms))return;
+  var t=Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60;
+  seen[t]={time:t,open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)};
+ });
+ rows=Object.keys(seen).map(Number).sort(function(a,b){return a-b}).map(function(t){return seen[t]});
+ var key=selectedSymbol+'|'+selectedTf,fresh=key!==chartKey;
+ series.applyOptions({priceFormat:{type:'price',precision:digits(),minMove:Math.pow(10,-digits())}});
+ series.setData(rows);
+ if(fresh&&rows.length){chartKey=key;latest()}
+ lines.forEach(function(l){series.removePriceLine(l)});lines=[];
  var m=scan&&scan.details&&scan.details.measurements||{};
- var left=12,right=72,top=14,bottom=26,pw=w-left-right,ph=h-top-bottom;
-
- /* Keep Fibonacci and reference lines out of automatic candle scaling. */
- var values=candles.reduce(function(a,x){
-  a.push(Number(x.low),Number(x.high));
-  return a;
- },[]);
- ['zone_low','zone_high','fvg_low','fvg_high','ob_low','ob_high','sweep_extreme','cisd_swing_level'].forEach(function(k){
-  if(m[k]!=null&&Number.isFinite(Number(m[k])))values.push(Number(m[k]));
- });
-
- var valid=values.filter(Number.isFinite);
- var min=Math.min.apply(null,valid),max=Math.max.apply(null,valid);
- var pad=(max-min)*.07||1;
- min-=pad;max+=pad;
-
- var center=(min+max)/2;
- var span=(max-min)/Math.max(.35,Math.min(3.5,view.priceZoom));
- center+=view.priceShift*span;
- min=center-span/2;
- max=center+span/2;
-
- function y(v){return top+(max-v)/(max-min)*ph}
-
- /* Quiet grid and price scale. */
- c.strokeStyle='#172b40';
- c.lineWidth=1;
- c.fillStyle='#91a6bf';
- c.font='10px system-ui';
- for(var i=0;i<=4;i++){
-  var yy=top+ph*i/4;
-  c.beginPath();
-  c.moveTo(left,yy);
-  c.lineTo(left+pw,yy);
-  c.stroke();
-  var val=max-(max-min)*i/4;
-  c.fillText(fmt(val),left+pw+6,yy+3);
- }
-
- /* Reference lines are muted; Fibonacci labels are compact. */
  (levels||[]).forEach(function(l){
-  if(l.value<min||l.value>max)return;
-  var yy=y(l.value);
-  c.save();
-  c.beginPath();
-  c.moveTo(left,yy);
-  c.lineTo(left+pw,yy);
-  if(l.kind==='fib'){
-   c.strokeStyle='#9babc0';
-   c.globalAlpha=.28;
-   c.lineWidth=.8;
-   c.setLineDash([2,5]);
-  }else{
-   c.strokeStyle='#70b7ff';
-   c.globalAlpha=.48;
-   c.lineWidth=.9;
-   c.setLineDash([4,5]);
-  }
-  c.stroke();
-  c.restore();
-
-  c.save();
-  c.font='9px system-ui';
-  c.fillStyle=l.kind==='fib'?'#9eafc3':'#9dcfff';
-  c.globalAlpha=l.kind==='fib'?.72:.9;
-  c.fillText(l.label,left+4,Math.max(top+10,Math.min(top+ph-3,yy-3)));
-  c.restore();
+  if(l.kind==='fib'){if(show.tFib)line(l.value,l.label,'#787b86',1)}
+  else if(show.tLevels)line(l.value,l.label,'#2962ff',2);
  });
-
- var step=pw/candles.length;
- var cw=Math.max(1.2,Math.min(8,step*.62));
-
- candles.forEach(function(v,i){
-  var x=left+i*step+step/2;
-  var o=Number(v.open),cl=Number(v.close);
-  var hi=Number(v.high),lo=Number(v.low);
-  var up=cl>=o;
-  c.strokeStyle=up?'#43d6a0':'#ff7b83';
-  c.fillStyle=c.strokeStyle;
-  c.lineWidth=1;
-  c.beginPath();
-  c.moveTo(x,y(hi));
-  c.lineTo(x,y(lo));
-  c.stroke();
-  var yo=y(Math.max(o,cl));
-  var bh=Math.max(1,y(Math.min(o,cl))-yo);
-  c.fillRect(x-cw/2,yo,cw,bh);
+ if(show.tLevels){line(m.sweep_extreme,'Sweep','#ffb74d',2);line(m.cisd_swing_level,'CISD','#ba68c8',2)}
+ if(show.tZones){
+  var zone=String(m.route||'').indexOf('SWING')>=0?'W/M':'CRT';
+  line(m.zone_low,zone+' low','#64b5f6',0);line(m.zone_high,zone+' high','#64b5f6',0);
+  line(m.fvg_low,'FVG low','#4db6ac',0);line(m.fvg_high,'FVG high','#4db6ac',0);
+  line(m.ob_low,'OB low','#ffb74d',0);line(m.ob_high,'OB high','#ffb74d',0);
+ }
+ var marks=[];
+ [['sweep_time','SWEEP','#ffb74d'],['cisd_time','CISD','#ba68c8']].forEach(function(a){
+  var ms=Date.parse(m[a[0]]);
+  if(!Number.isFinite(ms)||!rows.length)return;
+  var t=Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60;
+  var hit=rows.find(function(r){return r.time>=t});
+  if(hit&&t>=rows[0].time)marks.push({time:hit.time,position:'aboveBar',shape:'arrowDown',color:a[2],text:a[1]});
  });
-
- /* Technical zones are translucent and labels are deliberately small. */
- function band(lo,hi,label,color){
-  lo=Number(lo);hi=Number(hi);
-  if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<=min||lo>=max||hi<=lo)return;
-  var y1=Math.max(top,y(hi)),y2=Math.min(top+ph,y(lo));
-  c.save();
-  c.fillStyle=color;
-  c.fillRect(left+pw*.53,y1,pw*.47,Math.max(2,y2-y1));
-  c.strokeStyle=color.replace('0.10','0.48');
-  c.lineWidth=.8;
-  c.setLineDash([3,5]);
-  c.strokeRect(left+pw*.53,y1,pw*.47,Math.max(2,y2-y1));
-  c.restore();
-  c.fillStyle='#c2d0df';
-  c.globalAlpha=.8;
-  c.font='9px system-ui';
-  c.fillText(label,left+pw*.55,Math.max(top+10,Math.min(top+ph-3,y1+11)));
-  c.globalAlpha=1;
- }
-
- if(m.zone_low!=null&&m.zone_high!=null){
-  band(m.zone_low,m.zone_high,String(m.route||'').indexOf('SWING')>=0?'WEEKLY / MONTHLY':'CRT RANGE','rgba(112,183,255,0.10)');
- }
- if(m.fvg_low!=null&&m.fvg_high!=null){
-  band(m.fvg_low,m.fvg_high,'FVG / IMB','rgba(67,214,160,0.10)');
- }
- if(m.ob_low!=null&&m.ob_high!=null){
-  band(m.ob_low,m.ob_high,'ORDER BLOCK','rgba(255,198,109,0.10)');
- }
-
- function marker(time,label,color){
-  if(!time)return;
-  var t=Date.parse(time);
-  if(!Number.isFinite(t))return;
-  var idx=candles.findIndex(function(v){return Date.parse(v.candle_time)>=t});
-  if(idx<0)return;
-  var x=left+idx*step+step/2;
-  c.save();
-  c.strokeStyle=color;
-  c.globalAlpha=.8;
-  c.setLineDash([3,5]);
-  c.beginPath();
-  c.moveTo(x,top);
-  c.lineTo(x,top+ph);
-  c.stroke();
-  c.fillStyle=color;
-  c.font='bold 9px system-ui';
-  c.fillText(label,Math.min(Math.max(left,x-16),left+pw-38),top+12);
-  c.restore();
- }
- marker(m.sweep_time,'SWEEP','#ffc66d');
- marker(m.cisd_time,'CISD','#d49bff');
-
- [['sweep_extreme','SWEEP EXTREME','#ffc66d'],['cisd_swing_level','CISD LEVEL','#d49bff']].forEach(function(a){
-  if(m[a[0]]==null)return;
-  var yy=y(Number(m[a[0]]));
-  if(yy<top||yy>top+ph)return;
-  c.save();
-  c.strokeStyle=a[2];
-  c.globalAlpha=.65;
-  c.setLineDash([2,5]);
-  c.beginPath();
-  c.moveTo(left,yy);
-  c.lineTo(left+pw,yy);
-  c.stroke();
-  c.restore();
- });
-
- var first=new Date(candles[0].candle_time);
- var last=new Date(candles[candles.length-1].candle_time);
- c.fillStyle='#91a6bf';
- c.font='10px system-ui';
- c.fillText(first.toLocaleString(),left,h-7);
- var dateLabel=last.toLocaleString();
- c.fillText(dateLabel,Math.max(left+pw-c.measureText(dateLabel).width,left),h-7);
+ marks.sort(function(a,b){return a.time-b.time});
+ series.setMarkers(marks);
+ legend(rows[rows.length-1]);
 }
-
-function bindChartGestures(){
- var canvas=document.getElementById('chart');
-
- canvas.addEventListener('pointerdown',function(e){
-  if(!lastData||!lastData.candles||!lastData.candles.length)return;
-  canvas.setPointerCapture(e.pointerId);
-  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-
-  if(fingers.size===1){
-   grab={
-    x:e.clientX,y:e.clientY,
-    back:view.back,size:view.size,
-    priceZoom:view.priceZoom,priceShift:view.priceShift,
-    mode:e.offsetX>=canvas.clientWidth-72?'scale':'pan'
-   };
-  }else if(fingers.size===2){
-   var p=Array.from(fingers.values());
-   grab={
-    distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),
-    size:view.size,back:view.back
-   };
-  }
+function latest(){
+ chart.priceScale('right').applyOptions({autoScale:true});
+ chart.timeScale().setVisibleLogicalRange({from:rows.length-70,to:rows.length+3});
+}
+function bindChartControls(){
+ ['tLevels','tFib','tZones'].forEach(function(id){
+  var b=document.getElementById(id);
+  b.onclick=function(){show[id]=!show[id];b.classList.toggle('on',show[id]);if(lastData){var s=scanFor(lastData,selectedSymbol);drawChart(lastData.candles||[],levelList(s),s)}};
  });
-
- canvas.addEventListener('pointermove',function(e){
-  if(!fingers.has(e.pointerId))return;
-  fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  var total=(lastData.candles||[]).length;
-
-  if(fingers.size===1&&grab&&grab.x!=null){
-   var dx=e.clientX-grab.x;
-   var dy=e.clientY-grab.y;
-   var step=Math.max(1,canvas.clientWidth/Math.max(1,Math.min(view.size,total)));
-
-   view.back=Math.max(0,Math.min(
-    Math.max(0,total-Math.min(view.size,total)),
-    grab.back+Math.round(dx/step)
-   ));
-
-   if(grab.mode==='scale'){
-    view.priceZoom=Math.max(.35,Math.min(3.5,grab.priceZoom*Math.exp(-dy*.008)));
-   }else{
-    view.priceShift=grab.priceShift+dy/Math.max(1,canvas.clientHeight)*1.8;
-   }
-
-   drawChart(lastData.candles||[],levelList(scanFor(lastData,selectedSymbol)),scanFor(lastData,selectedSymbol));
-
-  }else if(fingers.size===2&&grab&&grab.distance){
-   var p=Array.from(fingers.values());
-   var dist=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
-   if(dist>0){
-    view.size=Math.max(20,Math.min(180,Math.round(grab.size*grab.distance/dist)));
-    view.back=Math.min(view.back,Math.max(0,total-view.size));
-    drawChart(lastData.candles||[],levelList(scanFor(lastData,selectedSymbol)),scanFor(lastData,selectedSymbol));
-   }
-  }
- });
-
- function release(e){
-  fingers.delete(e.pointerId);
-  grab=null;
-  if(fingers.size===1){
-   var p=Array.from(fingers.values())[0];
-   grab={
-    x:p.x,y:p.y,back:view.back,size:view.size,
-    priceZoom:view.priceZoom,priceShift:view.priceShift,mode:'pan'
-   };
-  }
- }
- ['pointerup','pointercancel','lostpointercapture'].forEach(function(name){
-  canvas.addEventListener(name,release);
- });
-
- document.getElementById('zoomIn').onclick=function(){
-  view.size=Math.max(20,view.size-10);
-  if(lastData)render(lastData);
- };
- document.getElementById('zoomOut').onclick=function(){
-  view.size=Math.min(180,view.size+10);
-  if(lastData)render(lastData);
- };
- document.getElementById('chartReset').onclick=function(){
-  view.size=90;
-  view.back=0;
-  if(lastData)render(lastData);
- };
- document.getElementById('priceZoomIn').onclick=function(){
-  view.priceZoom=Math.min(3.5,view.priceZoom*1.2);
-  if(lastData)render(lastData);
- };
- document.getElementById('priceZoomOut').onclick=function(){
-  view.priceZoom=Math.max(.35,view.priceZoom/1.2);
-  if(lastData)render(lastData);
- };
- document.getElementById('priceReset').onclick=function(){
-  view.priceZoom=1;
-  view.priceShift=0;
-  if(lastData)render(lastData);
- };
+ document.getElementById('chartReset').onclick=function(){if(chart)latest()};
+ if(tg&&tg.disableVerticalSwipes)tg.disableVerticalSwipes();
 }
 
 function renderMarkets(d){
- document.getElementById('markets').innerHTML=['EUR/USD','BTC/USD'].map(function(s){
+  document.getElementById('markets').innerHTML=['EUR/USD','BTC/USD'].map(function(s){
   var x=scanFor(d,s),active=s===selectedSymbol;
   return '<button class="market '+(active?'selected':'')+'" data-market="'+s+'"><strong>'+s+'</strong><div class="state '+(x?(x.candidate?'good':'wait'):'bad')+'">'+(x?(x.candidate?'CANDIDATE':'NO VALID SETUP'):'NO SCAN DATA')+'</div><div class="muted">'+(x?'Last scan '+esc(new Date(x.scanned_at).toLocaleTimeString()):'No saved scan')+'</div></button>';
  }).join('');
@@ -599,9 +373,8 @@ function renderDecision(d){
 
 function metric(k,v){
  return '<div class="metric"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+'</div></div>';
-}
-
-function renderAcie(d){
+  }
+ function renderAcie(d){
  var s=scanFor(d,selectedSymbol);
  var a=s&&s.details&&s.details.acie_math_context||{};
  var vol=a.volatility||{},stat=a.statistical_context||{};
@@ -632,18 +405,8 @@ function renderNews(d){
   return '<div class="tableCard"><b>'+esc(n.title)+'</b><div class="row"><span>Impact / currency</span><b>'+esc(n.impact)+' / '+esc(n.currency)+'</b></div><div class="row"><span>Event time</span><b>'+esc(n.event_time)+'</b></div><div class="row"><span>Bias</span><b>'+esc(n.bias||'PENDING')+'</b></div><div class="row"><span>State</span><b>'+esc(n.state||'UNCONFIRMED')+'</b></div></div>';
  }).join('')||'<div class="empty">No calendar events stored.</div>';
 }
-
-function render(d){
+ function render(d){
  lastData=d;
- var chartKey=selectedSymbol+'|'+selectedTf;
- if(view.key!==chartKey){
-  view.key=chartKey;
-  view.back=0;
-  view.size=90;
-  view.priceZoom=1;
-  view.priceShift=0;
- }
-
  renderMarkets(d);
  var s=scanFor(d,selectedSymbol),candles=d.candles||[];
  document.getElementById('chartTitle').textContent=selectedSymbol+' · '+selectedTf;
@@ -665,6 +428,7 @@ async function load(){
   status.className='status err';
   return;
  }
+ var req=++seq;
  try{
   var r=await fetch('https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',{
    method:'POST',
@@ -672,17 +436,19 @@ async function load(){
    body:JSON.stringify({initData:tg.initData,symbol:selectedSymbol,timeframe:selectedTf})
   });
   var d=await r.json();
+  if(req!==seq)return;
   if(!r.ok)throw Error(d.error||'Dashboard access denied');
   app.classList.remove('hidden');
   render(d);
   status.className='status';
  }catch(e){
+  if(req!==seq)return;
   status.textContent=e.message||'Dashboard request failed.';
   status.className='status err';
  }
 }
 
-bindChartGestures();
+bindChartControls();
 
 document.querySelectorAll('[data-tab]').forEach(function(b){
  b.onclick=function(){
@@ -704,12 +470,6 @@ document.getElementById('timeframe').onchange=function(){
  load();
 };
 document.getElementById('refresh').onclick=load;
-
-window.addEventListener('resize',function(){
- if(lastData){
-  drawChart(lastData.candles||[],levelList(scanFor(lastData,selectedSymbol)),scanFor(lastData,selectedSymbol));
- }
-});
 
 load();
 timer=setInterval(load,30000);
