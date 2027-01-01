@@ -1199,7 +1199,16 @@ function renderMarkets(data){
   });
  });
 }
+function savedScanReason(scan){
+ var d=scan&&scan.details||{};
+ var m=d.measurements||{};
 
+ return m.rejection_reason||
+  d.signal_eligibility_reason||
+  scan.reason||
+  scan.message||
+  'No rejection reason was saved.';
+                                                  }
 function renderDecision(data){
  var scan=scanFor(data,selectedSymbol);
  var target=document.getElementById('decisionSummary');
@@ -1221,7 +1230,7 @@ function renderDecision(data){
      String(scan.status||'').includes('VALID')?'pass':'wait'
     )+'">'+esc(scan.status||'UNKNOWN')+'</span>'+
    '</div>'+
-   '<p>'+esc(scan.reason||scan.message||'No reason saved.')+'</p>'+
+   '<p>'+esc(savedScanReason(scan))+'</p>'+
   '</div>';
 
  document.getElementById('miniStages').innerHTML=
@@ -1236,7 +1245,7 @@ function renderDecision(data){
  document.getElementById('trailSymbol').textContent=selectedSymbol;
 
  document.getElementById('fullReason').textContent=
-  scan.reason||scan.message||'No rejection reason was saved.';
+ savedScanReason(scan);
 }
 
 function renderAcie(data){
