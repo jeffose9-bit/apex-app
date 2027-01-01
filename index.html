@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -7,58 +6,195 @@
 <meta name="theme-color" content="#07111f">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <title>APEX Live Trading Observatory</title>
+
 <style>
-:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--panel2:#142941;--line:#263c56;--muted:#91a6bf;--text:#edf4ff;--blue:#70b7ff;--green:#43d6a0;--red:#ff7b83;--amber:#ffc66d}
+:root{
+ color-scheme:dark;
+ --bg:#07111f;
+ --panel:#101f32;
+ --panel2:#142941;
+ --line:#263c56;
+ --muted:#91a6bf;
+ --text:#edf4ff;
+ --blue:#70b7ff;
+ --green:#43d6a0;
+ --red:#ff7b83;
+ --amber:#ffc66d
+}
 *{box-sizing:border-box}
-body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;padding:16px 13px 32px}
+body{
+ margin:0;
+ background:linear-gradient(180deg,#091727,#07111f 260px);
+ color:var(--text);
+ font:14px system-ui,-apple-system,Segoe UI,sans-serif;
+ padding:16px 13px 32px
+}
 .wrap{max-width:1000px;margin:auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{font-size:21px;font-weight:950;letter-spacing:1.4px}
 .brand span{color:var(--blue)}
 .sub,.muted{color:var(--muted);font-size:11px}
 .sub{letter-spacing:1.2px}
-.status{margin:13px 0;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#0e1c2c;color:#9fe2bd;font-size:12px}
+.status{
+ margin:13px 0;
+ padding:10px 12px;
+ border:1px solid var(--line);
+ border-radius:11px;
+ background:#0e1c2c;
+ color:#9fe2bd;
+ font-size:12px
+}
 .status.err{color:#ff9a9a}
 .hidden{display:none!important}
-.section{background:rgba(16,31,50,.94);border:1px solid var(--line);border-radius:16px;padding:13px;margin:12px 0}
-.sectionHead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.section{
+ background:rgba(16,31,50,.94);
+ border:1px solid var(--line);
+ border-radius:16px;
+ padding:13px;
+ margin:12px 0
+}
+.sectionHead{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ margin-bottom:10px
+}
 .heading{font-weight:850;font-size:14px}
-.tag{border:1px solid #31506d;border-radius:20px;padding:4px 8px;color:#a8c9eb;font-size:10px}
+.tag{
+ border:1px solid #31506d;
+ border-radius:20px;
+ padding:4px 8px;
+ color:#a8c9eb;
+ font-size:10px
+}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.toolbar select,.toolbar button,button{background:#172b43;color:var(--text);border:1px solid #35506e;border-radius:10px;padding:10px 12px;font:inherit}
+.toolbar select,.toolbar button,button{
+ background:#172b43;
+ color:var(--text);
+ border:1px solid #35506e;
+ border-radius:10px;
+ padding:10px 12px;
+ font:inherit
+}
 .toolbar select{flex:1;min-width:120px}
 .toolbar button{font-size:12px}
-.marketGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.market{background:#0d1b2b;border:1px solid var(--line);border-radius:13px;padding:11px;text-align:left;width:100%}
-.market.selected{border-color:var(--blue);box-shadow:inset 0 0 0 1px #70b7ff33}
+button:disabled{opacity:.55;cursor:not-allowed}
+.marketGrid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px
+}
+.market{
+ background:#0d1b2b;
+ border:1px solid var(--line);
+ border-radius:13px;
+ padding:11px;
+ text-align:left;
+ width:100%
+}
+.market.selected{
+ border-color:var(--blue);
+ box-shadow:inset 0 0 0 1px #70b7ff33
+}
 .market strong{display:block;font-size:14px}
 .market .state{font-size:11px;margin:5px 0}
 .good{color:var(--green)}
 .bad{color:var(--red)}
 .wait{color:var(--amber)}
-.chartWrap{position:relative;width:100%;height:340px;background:#081421;border:1px solid #21364e;border-radius:12px;overflow:hidden}
-.chartWrap canvas{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.chartWrap{
+ position:relative;
+ width:100%;
+ height:340px;
+ background:#081421;
+ border:1px solid #21364e;
+ border-radius:12px;
+ overflow:hidden
+}
+.chartWrap canvas{
+ width:100%;
+ height:100%;
+ display:block;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none
+}
 .chartControls{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
 .chartControls button{padding:8px 11px;font-size:11px}
 .chartControls button:active{border-color:var(--blue)}
 .chartHint{font-size:10px;color:var(--muted);line-height:1.5;margin-top:5px}
-.chartMeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
-.legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-.decision{background:#0b1929;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0}
+.chartMeta{
+ display:flex;
+ justify-content:space-between;
+ gap:8px;
+ flex-wrap:wrap;
+ margin-top:8px
+}
+.legend{
+ display:flex;
+ gap:10px;
+ flex-wrap:wrap;
+ color:var(--muted);
+ font-size:10px;
+ margin-top:8px
+}
+.dot{
+ display:inline-block;
+ width:7px;
+ height:7px;
+ border-radius:50%;
+ margin-right:4px
+}
+.decision{
+ background:#0b1929;
+ border:1px solid var(--line);
+ border-radius:12px;
+ padding:12px;
+ margin:8px 0
+}
 .decision strong{font-size:13px}
-.decision p{margin:5px 0 0;color:#a9bbd0;font-size:12px;line-height:1.45}
+.decision p{
+ margin:5px 0 0;
+ color:#a9bbd0;
+ font-size:12px;
+ line-height:1.45
+}
 .stepTop{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.pill{font-size:10px;border-radius:20px;padding:4px 8px;border:1px solid var(--line);white-space:nowrap}
+.pill{
+ font-size:10px;
+ border-radius:20px;
+ padding:4px 8px;
+ border:1px solid var(--line);
+ white-space:nowrap
+}
 .pill.pass{color:var(--green);border-color:#26795d}
 .pill.fail{color:var(--red);border-color:#7c3d48}
 .pill.wait{color:var(--amber);border-color:#806333}
 .pill.na{color:#a7b6c8}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.metric{background:#0c1a2a;border:1px solid var(--line);border-radius:11px;padding:10px}
-.metric .v{font-size:16px;font-weight:800;margin-top:4px;overflow-wrap:anywhere}
+.grid2{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px
+}
+.metric{
+ background:#0c1a2a;
+ border:1px solid var(--line);
+ border-radius:11px;
+ padding:10px
+}
+.metric .v{
+ font-size:16px;
+ font-weight:800;
+ margin-top:4px;
+ overflow-wrap:anywhere
+}
 .metric .k{font-size:10px;color:var(--muted)}
-.tabs{display:flex;gap:7px;overflow:auto;margin:14px 0}
+.tabs{
+ display:flex;
+ gap:7px;
+ overflow:auto;
+ margin:14px 0
+}
 .tabs button{white-space:nowrap;font-size:12px;padding:9px 12px}
 .tabs button.active{border-color:var(--blue);color:#c7e3ff}
 .panel{display:none}
@@ -67,25 +203,81 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
 .row span:first-child{color:var(--muted)}
 .empty{color:var(--muted);padding:15px;text-align:center}
 .fine{font-size:10px;color:var(--muted);line-height:1.5}
-.reason{border-left:3px solid var(--amber);padding:8px 10px;background:#182638;border-radius:0 8px 8px 0;font-size:12px;line-height:1.5}
+.reason{
+ border-left:3px solid var(--amber);
+ padding:8px 10px;
+ background:#182638;
+ border-radius:0 8px 8px 0;
+ font-size:12px;
+ line-height:1.5
+}
 .buttonRow{display:flex;gap:8px;flex-wrap:wrap}
 .buttonRow button{font-size:12px}
 .foot{color:#7f93ab;font-size:10px;line-height:1.5;margin:17px 2px}
-.tableCard{background:#0c1a2a;border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0}
+.tableCard{
+ background:#0c1a2a;
+ border:1px solid var(--line);
+ border-radius:11px;
+ padding:11px;
+ margin:8px 0
+}
+.analysisResult{
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+ font:12px/1.6 system-ui;
+ color:#edf4ff;
+ background:#0b1929;
+ border:1px solid var(--line);
+ border-radius:11px;
+ padding:12px;
+ min-height:100px
+}
 @media(min-width:720px){
  body{padding:24px}
  .marketGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .chartWrap{height:410px}
- .mainGrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:12px;align-items:start}
+ .mainGrid{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);
+  gap:12px;
+  align-items:start
+ }
  .mainGrid .section{margin:0}
  .grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+.chartWrap{
+ height:440px!important;
+ position:relative;
+ padding:0;
+ overflow:hidden
+}
+#chart{
+ width:100%;
+ height:100%;
+ user-select:none;
+ -webkit-user-select:none
+}
+#ohlc{
+ position:absolute;
+ left:8px;
+ top:6px;
+ z-index:3;
+ font-size:11px;
+ pointer-events:none
+}
+.chartControls button{padding:7px 10px;font-size:12px}
+.chartControls button.on{
+ border-color:#70b7ff;
+ background:#1d4066
+}
 </style>
-<style>.chartWrap{height:440px!important;position:relative;padding:0;overflow:hidden}#chart{width:100%;height:100%;user-select:none;-webkit-user-select:none}#ohlc{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;pointer-events:none}.chartControls button{padding:7px 10px;font-size:12px}.chartControls button.on{border-color:#70b7ff;background:#1d4066}</style>
+
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
+
 <body>
 <main class="wrap">
+
 <header class="top">
  <div>
   <div class="brand">APEX <span>OBSERVATORY</span></div>
@@ -93,15 +285,23 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
  </div>
  <div class="tag">MODE B</div>
 </header>
-<div id="status" class="status">Verifying Telegram administrator…</div>
+
+<div id="status" class="status">
+ Verifying Telegram administrator…
+</div>
+
 <div id="app" class="hidden">
+
 <nav class="tabs">
  <button class="active" data-tab="observe">Live view</button>
  <button data-tab="decisions">Decision trail</button>
  <button data-tab="signals">Signals</button>
+ <button data-tab="analysis">Market analysis</button>
  <button data-tab="news">News</button>
 </nav>
+
 <section id="observe" class="panel active">
+
  <div class="section">
   <div class="sectionHead">
    <div class="heading">Markets being scanned</div>
@@ -109,7 +309,9 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
   </div>
   <div id="markets" class="marketGrid"></div>
  </div>
+
  <div class="mainGrid">
+
   <div class="section">
    <div class="sectionHead">
     <div>
@@ -118,26 +320,47 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
     </div>
     <span class="tag" id="chartStamp">Awaiting data</span>
    </div>
+
    <div class="toolbar">
-    <select id="symbol"><option>EUR/USD</option><option>BTC/USD</option></select>
-    <select id="timeframe">
-     <option>5M</option><option>15M</option><option>1H</option>
-     <option>4H</option><option>1D</option><option>1W</option><option>1MO</option>
+    <select id="symbol">
+     <option>EUR/USD</option>
+     <option>BTC/USD</option>
     </select>
+
+    <select id="timeframe">
+     <option>5M</option>
+     <option>15M</option>
+     <option>1H</option>
+     <option>4H</option>
+     <option>1D</option>
+     <option>1W</option>
+     <option>1MO</option>
+    </select>
+
     <button id="refresh">Refresh</button>
    </div>
-   <div class="chartWrap"><div id="ohlc"></div><div id="chart" aria-label="Archived candlestick chart"></div></div>
+
+   <div class="chartWrap">
+    <div id="ohlc"></div>
+    <div id="chart" aria-label="Archived candlestick chart"></div>
+   </div>
+
    <div class="chartControls">
     <button id="tLevels" type="button">Key levels</button>
     <button id="tFib" type="button">Fibonacci</button>
     <button id="tZones" type="button">Setup zones</button>
     <button id="chartReset" type="button">Latest</button>
    </div>
-   <div class="muted">Drag to move · Pinch to zoom · Drag the price scale to stretch · Hold for crosshair</div>
+
+   <div class="muted">
+    Drag to move · Pinch to zoom · Drag the price scale to stretch · Hold for crosshair
+   </div>
+
    <div class="chartMeta">
     <span class="muted" id="lastClose">Last archived close: —</span>
     <span class="muted">No tick-by-tick quote is displayed</span>
    </div>
+
    <div class="legend">
     <span><i class="dot" style="background:#42d6a0"></i>Bull candle</span>
     <span><i class="dot" style="background:#ff7b83"></i>Bear candle</span>
@@ -146,209 +369,666 @@ body{margin:0;background:linear-gradient(180deg,#091727,#07111f 260px);color:var
     <span><i class="dot" style="background:#d49bff"></i>CISD</span>
     <span><i class="dot" style="background:#43d6a0"></i>FVG / IMB</span>
    </div>
-   <div class="fine" style="margin-top:8px">Candles are completed records from APEX’s existing archive. Horizontal lines appear only when the latest scan has a recorded reference level. They are not entry instructions.</div>
+
+   <div class="fine" style="margin-top:8px">
+    Candles are completed records from APEX’s existing archive.
+    Horizontal lines appear only when the latest scan has a recorded
+    reference level. They are not entry instructions.
+   </div>
   </div>
+
   <div class="section">
    <div class="sectionHead">
     <div class="heading">Current scanner decision</div>
     <span class="tag" id="decisionState">—</span>
    </div>
-   <div id="decisionSummary" class="empty">Waiting for scan data.</div>
-   <div class="heading" style="margin:14px 0 8px">Strategy progress</div>
+
+   <div id="decisionSummary" class="empty">
+    Waiting for scan data.
+   </div>
+
+   <div class="heading" style="margin:14px 0 8px">
+    Strategy progress
+   </div>
+
    <div id="miniStages"></div>
   </div>
+
  </div>
+
  <div class="section">
   <div class="sectionHead">
    <div class="heading">ACIE intelligence observations</div>
    <span class="tag">OBSERVATION ONLY</span>
   </div>
+
   <div id="acieMetrics" class="grid2"></div>
-  <p class="fine">ACIE does not change CRT eligibility, setup grade, entry, stop, targets, quote checks or Telegram alerts. Missing institutional datasets remain unavailable—not zero.</p>
+
+  <p class="fine">
+   ACIE does not change CRT eligibility, setup grade, entry, stop,
+   targets, quote checks or Telegram alerts. Missing institutional
+   datasets remain unavailable—not zero.
+  </p>
  </div>
+
 </section>
+
 <section id="decisions" class="panel">
  <div class="sectionHead">
   <div class="heading">Step-by-step strategy decision</div>
   <span class="tag" id="trailSymbol">EUR/USD</span>
  </div>
+
  <div id="stageTrail"></div>
- <div id="fullReason" class="reason">Waiting for the next saved scanner record.</div>
- <p class="fine">“Not reached” means an earlier mandatory condition stopped the route. “Waiting” means the scanner has not yet confirmed the next required event. The dashboard does not recalculate or relax the strategy.</p>
+
+ <div id="fullReason" class="reason">
+  Waiting for the next saved scanner record.
+ </div>
+
+ <p class="fine">
+  “Not reached” means an earlier mandatory condition stopped the route.
+  “Waiting” means the scanner has not yet confirmed the next required
+  event. The dashboard does not recalculate or relax the strategy.
+ </p>
 </section>
+
 <section id="signals" class="panel">
  <div class="heading">Recent trade signals</div>
  <div id="signalRows"></div>
 </section>
+
+<section id="analysis" class="panel">
+ <div class="section">
+
+  <div class="sectionHead">
+   <div class="heading">Market Analysis</div>
+   <span class="tag">APEX STUDY ENGINE</span>
+  </div>
+
+  <p class="muted">
+   Request a market study using APEX's existing analysis function.
+  </p>
+
+  <div class="toolbar">
+   <select id="biasSymbol">
+    <option>EUR/USD</option>
+    <option>BTC/USD</option>
+   </select>
+
+   <button id="runBias" type="button">Analyse market</button>
+  </div>
+
+  <div id="biasStatus" class="reason">
+   Select a market and tap Analyse market.
+  </div>
+
+  <div class="heading" style="margin:15px 0 8px">
+   Analysis result
+  </div>
+
+  <pre id="biasResult" class="analysisResult">No analysis requested yet.</pre>
+
+  <div id="biasTime" class="muted"></div>
+
+  <p class="fine">
+   Analysis is informational. It does not automatically create a trade
+   signal or execute broker orders.
+  </p>
+
+ </div>
+</section>
+
 <section id="news" class="panel">
  <div class="heading">Economic calendar records</div>
  <div id="newsRows"></div>
- <p class="fine">A stored calendar event is not automatically a verified directional news bias.</p>
+
+ <p class="fine">
+  A stored calendar event is not automatically a verified directional
+  news bias.
+ </p>
 </section>
-<p class="foot">APEX is an alert and analysis system only. It does not place broker orders. This observatory reads saved APEX scans and archived completed candles; it does not request market data directly from providers or alter the live scanner.</p>
+
+<p class="foot">
+ APEX is an alert and analysis system only. It does not place broker
+ orders. This observatory reads saved APEX scans and archived completed
+ candles; it does not request market data directly from providers or
+ alter the live scanner.
+</p>
+
 </div>
 </main>
+
 <script>
-(function(){
+ (function(){
 var tg=window.Telegram&&window.Telegram.WebApp;
 if(tg){tg.ready();tg.expand()}
-var status=document.getElementById('status'),app=document.getElementById('app');
-var selectedSymbol='EUR/USD',selectedTf='5M',lastData=null,timer=null;
+
+var status=document.getElementById('status');
+var app=document.getElementById('app');
+var selectedSymbol='EUR/USD';
+var selectedTf='5M';
+var lastData=null;
+var timer=null;
 
 function esc(v){
  return String(v==null?'—':v).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]
  });
 }
+
 function fmt(v){
  if(v==null||!Number.isFinite(Number(v)))return '—';
  var n=Number(v);
  return n>=1000?n.toLocaleString(undefined,{maximumFractionDigits:2}):n.toFixed(n<10?5:2);
 }
+
 function scanFor(d,s){
- return (d.scans||[]).find(function(x){return x.symbol===s})||null;
+ return (d.scans||[]).find(function(x){
+  return x.symbol===s
+ })||null;
 }
+
 function stageState(state){
- var cls=state==='PASS'?'pass':state==='FAIL'?'fail':state==='WAITING'?'wait':'na';
+ var cls=state==='PASS'?'pass':
+  state==='FAIL'?'fail':
+  state==='WAITING'?'wait':'na';
+
  return '<span class="pill '+cls+'">'+state+'</span>';
 }
+
 function getStages(scan,candles){
- if(!scan)return [{name:'Market data',state:'WAITING',detail:'No saved scanner record is available.'}];
- var z=scan.details||{},m=z.measurements||{};
- var reason=String(m.rejection_reason||z.signal_eligibility_reason||z.note||'No rejection explanation was saved.');
+ if(!scan)return [{
+  name:'Market data',
+  state:'WAITING',
+  detail:'No saved scanner record is available.'
+ }];
+
+ var z=scan.details||{};
+ var m=z.measurements||{};
+
+ var reason=String(
+  m.rejection_reason||
+  z.signal_eligibility_reason||
+  z.note||
+  'No rejection explanation was saved.'
+ );
+
  var d=z.daily_direction||m.daily_bias||'UNKNOWN';
  var h=z.four_hour_direction||m.h4_bias||'UNKNOWN';
  var one=z.one_hour_direction||m.h1_bias||'UNKNOWN';
+
  var aligned=['UP','DOWN'].includes(d)&&d===h&&h===one;
- var known=[d,h,one].every(function(x){return ['UP','DOWN','SIDEWAYS'].includes(x)});
- var hasCisd=!!m.cisd_time||/M15 CISD was confirmed/i.test(reason);
+
+ var known=[d,h,one].every(function(x){
+  return ['UP','DOWN','SIDEWAYS'].includes(x)
+ });
+
+ var hasCisd=!!m.cisd_time||
+  /M15 CISD was confirmed/i.test(reason);
+
  var noIrl=/no validated post-CISD FVG\/IMB or order-block zone has been revisited/i.test(reason);
+
  var candidate=scan.candidate===true;
- var swingRoute=String(m.route||z.setup_route||'').indexOf('SWING')>=0;
+
+ var swingRoute=String(
+  m.route||z.setup_route||''
+ ).indexOf('SWING')>=0;
+
  var stages=[];
- stages.push({name:'Completed market data',state:candles&&candles.length?'PASS':'WAITING',detail:candles&&candles.length?(candles.length+' archived '+selectedTf+' candles loaded. Scan timestamp: '+scan.scanned_at):'No archived candles are available for this selection.'});
- stages.push({name:'Normal H4 route alignment',state:aligned?'PASS':known?'FAIL':'WAITING',detail:'Daily: '+d+' · H4: '+h+' · H1: '+one+'. '+(aligned?'The normal higher-timeframe route is aligned.':swingRoute?'Normal H4 alignment was not met; the scanner proceeded through its separate Weekly/Monthly swing route.':known?'The normal H4 route is blocked by structure misalignment.':'Structure evidence is incomplete.')});
- stages.push({name:swingRoute?'Weekly/monthly zone + H1 refinement':'H4 CRT range + M15 liquidity sweep',state:hasCisd?'PASS':known&&!aligned&&!swingRoute?'NOT REACHED':'WAITING',detail:hasCisd?(swingRoute?'The saved scan records progression through the Weekly/Monthly swing route and subsequent M15 confirmation.':'A confirmed M15 CISD is recorded after the CRT/sweep checks.'):known&&!aligned&&!swingRoute?'The normal route stopped at HTF alignment and no swing route was recorded.':'The route context or liquidity event is not yet confirmed in the saved scan.'});
- stages.push({name:'M15 CISD confirmation',state:hasCisd?'PASS':known&&!aligned&&!swingRoute?'NOT REACHED':'WAITING',detail:hasCisd?'Confirmed at '+(m.cisd_time||'the saved scan time')+'. Direction evidence: '+(m.direction||z.direction||'see scan record')+'.':known&&!aligned&&!swingRoute?'Not evaluated because the earlier route gate failed.':'Waiting for a completed M15 close beyond the confirmed opposing swing.'});
- stages.push({name:'M5 IRL formation and revisit',state:candidate?'PASS':noIrl?'WAITING':(m.fvg_detected||m.order_block_detected)?'WAITING':hasCisd?'WAITING':'NOT REACHED',detail:candidate?'The scanner marked a technical candidate; see its validated setup record.':noIrl?'CISD is confirmed, but no validated post-CISD FVG/IMB or order-block zone has yet been revisited.':hasCisd?'CISD is recorded; a later completed M5 candle must form and revisit a valid IRL zone.':'Not reached until the M15 confirmation stage passes.'});
- stages.push({name:'Quote freshness and risk gate',state:candidate?'PASS':'NOT REACHED',detail:candidate?'A technical candidate was recorded; final quote and signal status are shown only from the signal record.':'No technical candidate exists, so the entry quote/risk gate has not produced a trade signal.'});
+
+ stages.push({
+  name:'Completed market data',
+  state:candles&&candles.length?'PASS':'WAITING',
+  detail:candles&&candles.length?
+   (candles.length+' archived '+selectedTf+
+   ' candles loaded. Scan timestamp: '+scan.scanned_at):
+   'No archived candles are available for this selection.'
+ });
+
+ stages.push({
+  name:'Normal H4 route alignment',
+  state:aligned?'PASS':known?'FAIL':'WAITING',
+  detail:'Daily: '+d+' · H4: '+h+' · H1: '+one+'. '+
+   (aligned?
+    'The normal higher-timeframe route is aligned.':
+    swingRoute?
+    'Normal H4 alignment was not met; the scanner proceeded through its separate Weekly/Monthly swing route.':
+    known?
+    'The normal H4 route is blocked by structure misalignment.':
+    'Structure evidence is incomplete.')
+ });
+
+ stages.push({
+  name:swingRoute?
+   'Weekly/monthly zone + H1 refinement':
+   'H4 CRT range + M15 liquidity sweep',
+
+  state:hasCisd?'PASS':
+   known&&!aligned&&!swingRoute?'NOT REACHED':'WAITING',
+
+  detail:hasCisd?
+   (swingRoute?
+    'The saved scan records progression through the Weekly/Monthly swing route and subsequent M15 confirmation.':
+    'A confirmed M15 CISD is recorded after the CRT/sweep checks.'):
+   known&&!aligned&&!swingRoute?
+    'The normal route stopped at HTF alignment and no swing route was recorded.':
+    'The route context or liquidity event is not yet confirmed in the saved scan.'
+ });
+
+ stages.push({
+  name:'M15 CISD confirmation',
+  state:hasCisd?'PASS':
+   known&&!aligned&&!swingRoute?'NOT REACHED':'WAITING',
+
+  detail:hasCisd?
+   'Confirmed at '+(m.cisd_time||'the saved scan time')+
+   '. Direction evidence: '+(m.direction||z.direction||'see scan record')+'.':
+   known&&!aligned&&!swingRoute?
+   'Not evaluated because the earlier route gate failed.':
+   'Waiting for a completed M15 close beyond the confirmed opposing swing.'
+ });
+
+ stages.push({
+  name:'M5 IRL formation and revisit',
+
+  state:candidate?'PASS':
+   noIrl?'WAITING':
+   (m.fvg_detected||m.order_block_detected)?'WAITING':
+   hasCisd?'WAITING':'NOT REACHED',
+
+  detail:candidate?
+   'The scanner marked a technical candidate; see its validated setup record.':
+   noIrl?
+   'CISD is confirmed, but no validated post-CISD FVG/IMB or order-block zone has yet been revisited.':
+   hasCisd?
+   'CISD is recorded; a later completed M5 candle must form and revisit a valid IRL zone.':
+   'Not reached until the M15 confirmation stage passes.'
+ });
+
+ stages.push({
+  name:'Quote freshness and risk gate',
+  state:candidate?'PASS':'NOT REACHED',
+  detail:candidate?
+   'A technical candidate was recorded; final quote and signal status are shown only from the signal record.':
+   'No technical candidate exists, so the entry quote/risk gate has not produced a trade signal.'
+ });
+
  return stages;
 }
+
 function stageHtml(s){
- return '<div class="decision"><div class="stepTop"><strong>'+esc(s.name)+'</strong>'+stageState(s.state)+'</div><p>'+esc(s.detail)+'</p></div>';
+ return '<div class="decision">'+
+  '<div class="stepTop">'+
+  '<strong>'+esc(s.name)+'</strong>'+
+  stageState(s.state)+
+  '</div>'+
+  '<p>'+esc(s.detail)+'</p>'+
+  '</div>';
 }
 
 /* Reference levels: Fibonacci levels have short labels and softer styling. */
+
 function levelList(scan){
  if(!scan)return [];
- var z=scan.details||{},a=z.acie_math_context||{},ins=a.institutional_context||{},levels=[];
- var pd=z.previous_completed_day_high_low||ins.previous_completed_day_high_low;
- if(pd&&pd.high!=null)levels.push({label:'PDH',value:Number(pd.high),kind:'reference'});
- if(pd&&pd.low!=null)levels.push({label:'PDL',value:Number(pd.low),kind:'reference'});
+
+ var z=scan.details||{};
+ var a=z.acie_math_context||{};
+ var ins=a.institutional_context||{};
+ var levels=[];
+
+ var pd=z.previous_completed_day_high_low||
+  ins.previous_completed_day_high_low;
+
+ if(pd&&pd.high!=null){
+  levels.push({
+   label:'PDH',
+   value:Number(pd.high),
+   kind:'reference'
+  });
+ }
+
+ if(pd&&pd.low!=null){
+  levels.push({
+   label:'PDL',
+   value:Number(pd.low),
+   kind:'reference'
+  });
+ }
+
  var sw=ins.confirmed_h4_liquidity_swings||{};
+
  ['confirmed_swing_highs','confirmed_swing_lows'].forEach(function(k){
   var arr=sw[k]||[];
+
   if(arr.length){
    var v=arr[arr.length-1];
-   levels.push({label:k==='confirmed_swing_highs'?'H4 swing high':'H4 swing low',value:Number(v.price),kind:'reference'});
+
+   levels.push({
+    label:k==='confirmed_swing_highs'?
+     'H4 swing high':'H4 swing low',
+    value:Number(v.price),
+    kind:'reference'
+   });
   }
  });
- var fib=a.fibonacci_dealing_range||{},r=fib.retracement_levels||{};
+
+ var fib=a.fibonacci_dealing_range||{};
+ var r=fib.retracement_levels||{};
+
  [['0.5','F50'],['0.618','F61.8'],['0.786','F78.6']].forEach(function(k){
-  if(r[k[0]]!=null)levels.push({label:k[1],value:Number(r[k[0]]),kind:'fib'});
+  if(r[k[0]]!=null){
+   levels.push({
+    label:k[1],
+    value:Number(r[k[0]]),
+    kind:'fib'
+   });
+  }
  });
- return levels.filter(function(x){return Number.isFinite(x.value)});
+
+ return levels.filter(function(x){
+  return Number.isFinite(x.value)
+ });
 }
 
-var chart=null,series=null,lines=[],chartKey='',rows=[],seq=0,show={tLevels:false,tFib:false,tZones:false};
+var chart=null;
+var series=null;
+var lines=[];
+var chartKey='';
+var rows=[];
+var seq=0;
 
-function digits(){return selectedSymbol==='BTC/USD'?2:5}
+var show={
+ tLevels:false,
+ tFib:false,
+ tZones:false
+};
+
+function digits(){
+ return selectedSymbol==='BTC/USD'?2:5;
+}
+
 function legend(v){
  var el=document.getElementById('ohlc');
- if(!v){el.textContent='';return}
+
+ if(!v){
+  el.textContent='';
+  return;
+ }
+
  el.style.color=v.close>=v.open?'#26a69a':'#ef5350';
- el.textContent=['O','H','L','C'].map(function(k,i){return k+' '+v[['open','high','low','close'][i]].toFixed(digits())}).join('  ');
+
+ el.textContent=[
+  'O','H','L','C'
+ ].map(function(k,i){
+  return k+' '+v[
+   ['open','high','low','close'][i]
+  ].toFixed(digits())
+ }).join('  ');
 }
+
 function makeChart(){
  var L=window.LightweightCharts;
- chart=L.createChart(document.getElementById('chart'),{
-  autoSize:true,
-  layout:{background:{color:'#131722'},textColor:'#b2b5be',fontSize:11},
-  grid:{vertLines:{color:'#222631'},horzLines:{color:'#222631'}},
-  crosshair:{mode:L.CrosshairMode.Normal},
-  rightPriceScale:{borderColor:'#363a45',scaleMargins:{top:.1,bottom:.08}},
-  timeScale:{borderColor:'#363a45',timeVisible:true,secondsVisible:false,rightOffset:4}
+
+ chart=L.createChart(
+  document.getElementById('chart'),
+  {
+   autoSize:true,
+
+   layout:{
+    background:{color:'#131722'},
+    textColor:'#b2b5be',
+    fontSize:11
+   },
+
+   grid:{
+    vertLines:{color:'#222631'},
+    horzLines:{color:'#222631'}
+   },
+
+   crosshair:{
+    mode:L.CrosshairMode.Normal
+   },
+
+   rightPriceScale:{
+    borderColor:'#363a45',
+    scaleMargins:{top:.1,bottom:.08}
+   },
+
+   timeScale:{
+    borderColor:'#363a45',
+    timeVisible:true,
+    secondsVisible:false,
+    rightOffset:4
+   }
+  }
+ );
+
+ series=chart.addCandlestickSeries({
+  upColor:'#26a69a',
+  downColor:'#ef5350',
+  wickUpColor:'#26a69a',
+  wickDownColor:'#ef5350',
+  borderVisible:false
  });
- series=chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',wickUpColor:'#26a69a',wickDownColor:'#ef5350',borderVisible:false});
- chart.subscribeCrosshairMove(function(p){legend(p&&p.seriesData&&p.seriesData.get(series)||rows[rows.length-1])});
+
+ chart.subscribeCrosshairMove(function(p){
+  legend(
+   p&&p.seriesData&&p.seriesData.get(series)||
+   rows[rows.length-1]
+  );
+ });
 }
+
 function line(price,title,color,style){
  if(price==null||!Number.isFinite(Number(price)))return;
- lines.push(series.createPriceLine({price:Number(price),title:title,color:color,lineWidth:1,lineStyle:style,axisLabelVisible:true}));
+
+ lines.push(
+  series.createPriceLine({
+   price:Number(price),
+   title:title,
+   color:color,
+   lineWidth:1,
+   lineStyle:style,
+   axisLabelVisible:true
+  })
+ );
 }
+
 function drawChart(candles,levels,scan){
- if(!window.LightweightCharts){document.getElementById('ohlc').textContent='Chart library did not load. Close and reopen.';return}
+ if(!window.LightweightCharts){
+  document.getElementById('ohlc').textContent=
+   'Chart library did not load. Close and reopen.';
+  return;
+ }
+
  if(!chart)makeChart();
+
  var seen={};
+
  (candles||[]).forEach(function(x){
   var ms=Date.parse(x.candle_time);
+
   if(!Number.isFinite(ms))return;
-  var t=Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60;
-  seen[t]={time:t,open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close)};
+
+  /* Use UTC Unix seconds. Do not subtract the device timezone. */
+  var t=Math.floor(ms/1000);
+
+  seen[t]={
+   time:t,
+   open:Number(x.open),
+   high:Number(x.high),
+   low:Number(x.low),
+   close:Number(x.close)
+  };
  });
- rows=Object.keys(seen).map(Number).sort(function(a,b){return a-b}).map(function(t){return seen[t]});
- var key=selectedSymbol+'|'+selectedTf,fresh=key!==chartKey;
- series.applyOptions({priceFormat:{type:'price',precision:digits(),minMove:Math.pow(10,-digits())}});
+
+ rows=Object.keys(seen)
+  .map(Number)
+  .sort(function(a,b){return a-b})
+  .map(function(t){return seen[t]});
+
+ var key=selectedSymbol+'|'+selectedTf;
+ var fresh=key!==chartKey;
+
+ series.applyOptions({
+  priceFormat:{
+   type:'price',
+   precision:digits(),
+   minMove:Math.pow(10,-digits())
+  }
+ });
+
  series.setData(rows);
- if(fresh&&rows.length){chartKey=key;latest()}
- lines.forEach(function(l){series.removePriceLine(l)});lines=[];
- var m=scan&&scan.details&&scan.details.measurements||{};
- (levels||[]).forEach(function(l){
-  if(l.kind==='fib'){if(show.tFib)line(l.value,l.label,'#787b86',1)}
-  else if(show.tLevels)line(l.value,l.label,'#2962ff',2);
- });
- if(show.tLevels){line(m.sweep_extreme,'Sweep','#ffb74d',2);line(m.cisd_swing_level,'CISD','#ba68c8',2)}
- if(show.tZones){
-  var zone=String(m.route||'').indexOf('SWING')>=0?'W/M':'CRT';
-  line(m.zone_low,zone+' low','#64b5f6',0);line(m.zone_high,zone+' high','#64b5f6',0);
-  line(m.fvg_low,'FVG low','#4db6ac',0);line(m.fvg_high,'FVG high','#4db6ac',0);
-  line(m.ob_low,'OB low','#ffb74d',0);line(m.ob_high,'OB high','#ffb74d',0);
+
+ if(fresh&&rows.length){
+  chartKey=key;
+  latest();
  }
- var marks=[];
- [['sweep_time','SWEEP','#ffb74d'],['cisd_time','CISD','#ba68c8']].forEach(function(a){
-  var ms=Date.parse(m[a[0]]);
-  if(!Number.isFinite(ms)||!rows.length)return;
-  var t=Math.floor(ms/1000)-new Date(ms).getTimezoneOffset()*60;
-  var hit=rows.find(function(r){return r.time>=t});
-  if(hit&&t>=rows[0].time)marks.push({time:hit.time,position:'aboveBar',shape:'arrowDown',color:a[2],text:a[1]});
+
+ lines.forEach(function(l){
+  series.removePriceLine(l)
  });
- marks.sort(function(a,b){return a.time-b.time});
+
+ lines=[];
+
+ var m=scan&&scan.details&&
+  scan.details.measurements||{};
+
+ (levels||[]).forEach(function(l){
+  if(l.kind==='fib'){
+   if(show.tFib){
+    line(l.value,l.label,'#787b86',1);
+   }
+  }else if(show.tLevels){
+   line(l.value,l.label,'#2962ff',2);
+  }
+ });
+
+ if(show.tLevels){
+  line(m.sweep_extreme,'Sweep','#ffb74d',2);
+  line(m.cisd_swing_level,'CISD','#ba68c8',2);
+ }
+
+ if(show.tZones){
+  var zone=String(m.route||'').indexOf('SWING')>=0?
+   'W/M':'CRT';
+
+  line(m.zone_low,zone+' low','#64b5f6',0);
+  line(m.zone_high,zone+' high','#64b5f6',0);
+
+  line(m.fvg_low,'FVG low','#4db6ac',0);
+  line(m.fvg_high,'FVG high','#4db6ac',0);
+
+  line(m.ob_low,'OB low','#ffb74d',0);
+  line(m.ob_high,'OB high','#ffb74d',0);
+ }
+
+ var marks=[];
+
+ [
+  ['sweep_time','SWEEP','#ffb74d'],
+  ['cisd_time','CISD','#ba68c8']
+ ].forEach(function(a){
+  var ms=Date.parse(m[a[0]]);
+
+  if(!Number.isFinite(ms)||!rows.length)return;
+
+  /* Use the same UTC timestamp basis as archived candles. */
+  var t=Math.floor(ms/1000);
+
+  var hit=rows.find(function(r){
+   return r.time>=t
+  });
+
+  if(hit&&t>=rows[0].time){
+   marks.push({
+    time:hit.time,
+    position:'aboveBar',
+    shape:'arrowDown',
+    color:a[2],
+    text:a[1]
+   });
+  }
+ });
+
+ marks.sort(function(a,b){
+  return a.time-b.time
+ });
+
  series.setMarkers(marks);
  legend(rows[rows.length-1]);
 }
+
 function latest(){
- chart.priceScale('right').applyOptions({autoScale:true});
- chart.timeScale().setVisibleLogicalRange({from:rows.length-70,to:rows.length+3});
+ if(!chart||!rows.length)return;
+
+ chart.priceScale('right').applyOptions({
+  autoScale:true
+ });
+
+ chart.timeScale().setVisibleLogicalRange({
+  from:Math.max(0,rows.length-70),
+  to:rows.length+3
+ });
 }
+
 function bindChartControls(){
  ['tLevels','tFib','tZones'].forEach(function(id){
   var b=document.getElementById(id);
-  b.onclick=function(){show[id]=!show[id];b.classList.toggle('on',show[id]);if(lastData){var s=scanFor(lastData,selectedSymbol);drawChart(lastData.candles||[],levelList(s),s)}};
+
+  b.onclick=function(){
+   show[id]=!show[id];
+
+   b.classList.toggle('on',show[id]);
+
+   if(lastData){
+    var s=scanFor(lastData,selectedSymbol);
+
+    drawChart(
+     lastData.candles||[],
+     levelList(s),
+     s
+    );
+   }
+  };
  });
- document.getElementById('chartReset').onclick=function(){if(chart)latest()};
- if(tg&&tg.disableVerticalSwipes)tg.disableVerticalSwipes();
+
+ document.getElementById('chartReset').onclick=function(){
+  if(chart)latest();
+ };
+
+ if(tg&&tg.disableVerticalSwipes){
+  tg.disableVerticalSwipes();
+ }
 }
 
 function renderMarkets(d){
-  document.getElementById('markets').innerHTML=['EUR/USD','BTC/USD'].map(function(s){
-  var x=scanFor(d,s),active=s===selectedSymbol;
-  return '<button class="market '+(active?'selected':'')+'" data-market="'+s+'"><strong>'+s+'</strong><div class="state '+(x?(x.candidate?'good':'wait'):'bad')+'">'+(x?(x.candidate?'CANDIDATE':'NO VALID SETUP'):'NO SCAN DATA')+'</div><div class="muted">'+(x?'Last scan '+esc(new Date(x.scanned_at).toLocaleTimeString()):'No saved scan')+'</div></button>';
- }).join('');
+ document.getElementById('markets').innerHTML=
+  ['EUR/USD','BTC/USD'].map(function(s){
+   var x=scanFor(d,s);
+   var active=s===selectedSymbol;
+
+   return '<button class="market '+
+    (active?'selected':'')+
+    '" data-market="'+s+'">'+
+    '<strong>'+s+'</strong>'+
+    '<div class="state '+
+    (x?(x.candidate?'good':'wait'):'bad')+'">'+
+    (x?(x.candidate?'CANDIDATE':'NO VALID SETUP'):'NO SCAN DATA')+
+    '</div>'+
+    '<div class="muted">'+
+    (x?'Last scan '+esc(new Date(x.scanned_at).toLocaleTimeString()):'No saved scan')+
+    '</div>'+
+    '</button>';
+  }).join('');
 
  document.querySelectorAll('[data-market]').forEach(function(b){
   b.onclick=function(){
    selectedSymbol=b.dataset.market;
-   document.getElementById('symbol').value=selectedSymbol;
+
+   document.getElementById('symbol').value=
+    selectedSymbol;
+
    load();
   };
  });
@@ -356,70 +1036,175 @@ function renderMarkets(d){
 
 function renderDecision(d){
  var scan=scanFor(d,selectedSymbol);
- var stages=getStages(scan,d.candles||[]);
- var z=scan&&scan.details||{},m=z.measurements||{};
- var reason=m.rejection_reason||z.signal_eligibility_reason||z.note||'No rejection reason was stored.';
 
- document.getElementById('decisionState').textContent=scan?(scan.candidate?'CANDIDATE':'NO SETUP'):'NO SCAN';
- document.getElementById('decisionSummary').innerHTML=scan?
- '<div class="row"><span>Market</span><b>'+esc(selectedSymbol)+'</b></div><div class="row"><span>Scan time</span><b>'+esc(new Date(scan.scanned_at).toLocaleString())+'</b></div><div class="row"><span>Strategy</span><b>CRT · CISD · IRL v2</b></div><div class="reason">'+esc(reason)+'</div>':
- '<div class="empty">No scanner record available.</div>';
+ var stages=getStages(
+  scan,
+  d.candles||[]
+ );
 
- document.getElementById('miniStages').innerHTML=stages.slice(0,4).map(stageHtml).join('');
- document.getElementById('stageTrail').innerHTML=stages.map(stageHtml).join('');
- document.getElementById('fullReason').textContent=reason;
- document.getElementById('trailSymbol').textContent=selectedSymbol+' · '+(scan?scan.status:'NO SCAN');
+ var z=scan&&scan.details||{};
+ var m=z.measurements||{};
+
+ var reason=m.rejection_reason||
+  z.signal_eligibility_reason||
+  z.note||
+  'No rejection reason was stored.';
+
+ document.getElementById('decisionState').textContent=
+  scan?
+   (scan.candidate?'CANDIDATE':'NO SETUP'):
+   'NO SCAN';
+
+ document.getElementById('decisionSummary').innerHTML=
+  scan?
+   '<div class="row"><span>Market</span><b>'+
+   esc(selectedSymbol)+'</b></div>'+
+   '<div class="row"><span>Scan time</span><b>'+
+   esc(new Date(scan.scanned_at).toLocaleString())+
+   '</b></div>'+
+   '<div class="row"><span>Strategy</span><b>'+
+   'CRT · CISD · IRL v2</b></div>'+
+   '<div class="reason">'+esc(reason)+'</div>':
+
+   '<div class="empty">No scanner record available.</div>';
+
+ document.getElementById('miniStages').innerHTML=
+  stages.slice(0,4).map(stageHtml).join('');
+
+ document.getElementById('stageTrail').innerHTML=
+  stages.map(stageHtml).join('');
+
+ document.getElementById('fullReason').textContent=
+  reason;
+
+ document.getElementById('trailSymbol').textContent=
+  selectedSymbol+' · '+(scan?scan.status:'NO SCAN');
 }
 
 function metric(k,v){
- return '<div class="metric"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+'</div></div>';
-  }
- function renderAcie(d){
+ return '<div class="metric">'+
+  '<div class="k">'+esc(k)+'</div>'+
+  '<div class="v">'+esc(v)+'</div>'+
+  '</div>';
+}
+
+function renderAcie(d){
  var s=scanFor(d,selectedSymbol);
- var a=s&&s.details&&s.details.acie_math_context||{};
- var vol=a.volatility||{},stat=a.statistical_context||{};
- var ins=a.institutional_context||{},fib=a.fibonacci_dealing_range||{},adr=a.adr20||{};
+
+ var a=s&&s.details&&
+  s.details.acie_math_context||{};
+
+ var vol=a.volatility||{};
+ var stat=a.statistical_context||{};
+ var ins=a.institutional_context||{};
+ var fib=a.fibonacci_dealing_range||{};
+ var adr=a.adr20||{};
+
  var arr=[
   ['Engine',a.engine||'Not recorded'],
-  ['H4 ATR(14)',vol.availability==='AVAILABLE'?fmt(vol.h4_atr14):'Unavailable'],
-  ['ATR percentile',vol.atr_percentile_vs_available_h4_history==null?'Unavailable':fmt(vol.atr_percentile_vs_available_h4_history)+'%'],
-  ['H4 range Z-score',stat.h4_range_z_score==null?'Unavailable':fmt(stat.h4_range_z_score)],
-  ['Volatility regime',stat.volatility_regime_observation||'Unavailable'],
-  ['ADR20 mean range',adr.availability==='AVAILABLE'?fmt(adr.value):'Unavailable'],
-  ['Premium / discount',fib.premium_discount||'Unavailable'],
-  ['Anchored VWAP',ins.anchored_vwap||'Unavailable'],
-  ['Volume profile',ins.volume_profile||'Unavailable'],
-  ['COT',ins.cot_positioning||'Unavailable']
+
+  ['H4 ATR(14)',
+   vol.availability==='AVAILABLE'?
+    fmt(vol.h4_atr14):'Unavailable'],
+
+  ['ATR percentile',
+   vol.atr_percentile_vs_available_h4_history==null?
+    'Unavailable':
+    fmt(vol.atr_percentile_vs_available_h4_history)+'%'],
+
+  ['H4 range Z-score',
+   stat.h4_range_z_score==null?
+    'Unavailable':
+    fmt(stat.h4_range_z_score)],
+
+  ['Volatility regime',
+   stat.volatility_regime_observation||'Unavailable'],
+
+  ['ADR20 mean range',
+   adr.availability==='AVAILABLE'?
+    fmt(adr.value):'Unavailable'],
+
+  ['Premium / discount',
+   fib.premium_discount||'Unavailable'],
+
+  ['Anchored VWAP',
+   ins.anchored_vwap||'Unavailable'],
+
+  ['Volume profile',
+   ins.volume_profile||'Unavailable'],
+
+  ['COT',
+   ins.cot_positioning||'Unavailable']
  ];
- document.getElementById('acieMetrics').innerHTML=arr.map(function(x){return metric(x[0],x[1])}).join('');
+
+ document.getElementById('acieMetrics').innerHTML=
+  arr.map(function(x){
+   return metric(x[0],x[1])
+  }).join('');
 }
+  }
 
 function renderSignals(d){
  document.getElementById('signalRows').innerHTML=(d.signals||[]).map(function(s){
-  return '<div class="tableCard"><div class="stepTop"><b>'+esc(s.symbol)+' · '+esc(s.direction)+'</b><span class="tag">'+esc(s.status)+'</span></div><div class="row"><span>Entry</span><b>'+fmt(s.entry_price)+'</b></div><div class="row"><span>Stop loss</span><b>'+fmt(s.stop_loss)+'</b></div><div class="row"><span>TP1 / TP2</span><b>'+fmt(s.take_profit_1)+' / '+fmt(s.take_profit_2)+'</b></div><div class="muted">'+esc(new Date(s.created_at).toLocaleString())+'</div></div>';
+  return '<div class="tableCard"><div class="stepTop"><b>'+
+   esc(s.symbol)+' · '+esc(s.direction)+'</b><span class="tag">'+
+   esc(s.status)+'</span></div>'+
+   '<div class="row"><span>Entry</span><b>'+fmt(s.entry_price)+'</b></div>'+
+   '<div class="row"><span>Stop loss</span><b>'+fmt(s.stop_loss)+'</b></div>'+
+   '<div class="row"><span>TP1 / TP2</span><b>'+
+   fmt(s.take_profit_1)+' / '+fmt(s.take_profit_2)+'</b></div>'+
+   '<div class="muted">'+esc(new Date(s.created_at).toLocaleString())+
+   '</div></div>';
  }).join('')||'<div class="empty">No trade signals recorded.</div>';
 }
 
 function renderNews(d){
  document.getElementById('newsRows').innerHTML=(d.news||[]).map(function(n){
-  return '<div class="tableCard"><b>'+esc(n.title)+'</b><div class="row"><span>Impact / currency</span><b>'+esc(n.impact)+' / '+esc(n.currency)+'</b></div><div class="row"><span>Event time</span><b>'+esc(n.event_time)+'</b></div><div class="row"><span>Bias</span><b>'+esc(n.bias||'PENDING')+'</b></div><div class="row"><span>State</span><b>'+esc(n.state||'UNCONFIRMED')+'</b></div></div>';
+  return '<div class="tableCard"><b>'+esc(n.title)+'</b>'+
+   '<div class="row"><span>Impact / currency</span><b>'+
+   esc(n.impact)+' / '+esc(n.currency)+'</b></div>'+
+   '<div class="row"><span>Event time</span><b>'+
+   esc(n.event_time)+'</b></div>'+
+   '<div class="row"><span>Bias</span><b>'+
+   esc(n.bias||'PENDING')+'</b></div>'+
+   '<div class="row"><span>State</span><b>'+
+   esc(n.state||'UNCONFIRMED')+'</b></div></div>';
  }).join('')||'<div class="empty">No calendar events stored.</div>';
 }
- function render(d){
+
+function render(d){
  lastData=d;
  renderMarkets(d);
- var s=scanFor(d,selectedSymbol),candles=d.candles||[];
- document.getElementById('chartTitle').textContent=selectedSymbol+' · '+selectedTf;
- document.getElementById('chartSub').textContent=candles.length+' completed archived candles';
- document.getElementById('chartStamp').textContent=candles.length?new Date(candles[candles.length-1].candle_time).toLocaleString():'No candles';
- document.getElementById('lastClose').textContent=candles.length?'Last archived close: '+fmt(candles[candles.length-1].close):'Last archived close: —';
+
+ var s=scanFor(d,selectedSymbol);
+ var candles=d.candles||[];
+
+ document.getElementById('chartTitle').textContent=
+  selectedSymbol+' · '+selectedTf;
+
+ document.getElementById('chartSub').textContent=
+  candles.length+' completed archived candles';
+
+ document.getElementById('chartStamp').textContent=
+  candles.length?
+   new Date(candles[candles.length-1].candle_time).toLocaleString():
+   'No candles';
+
+ document.getElementById('lastClose').textContent=
+  candles.length?
+   'Last archived close: '+fmt(candles[candles.length-1].close):
+   'Last archived close: —';
 
  drawChart(candles,levelList(s),s);
  renderDecision(d);
  renderAcie(d);
  renderSignals(d);
  renderNews(d);
- status.textContent='Administrator verified · refreshed '+new Date(d.served_at||Date.now()).toLocaleTimeString()+' · scanner records update on their own schedule';
+
+ status.textContent=
+  'Administrator verified · refreshed '+
+  new Date(d.served_at||Date.now()).toLocaleTimeString()+
+  ' · scanner records update on their own schedule';
 }
 
 async function load(){
@@ -428,25 +1213,103 @@ async function load(){
   status.className='status err';
   return;
  }
+
  var req=++seq;
+
  try{
-  var r=await fetch('https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',{
-   method:'POST',
-   headers:{'content-type':'application/json'},
-   body:JSON.stringify({initData:tg.initData,symbol:selectedSymbol,timeframe:selectedTf})
-  });
+  var r=await fetch(
+   'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
+   {
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({
+     initData:tg.initData,
+     symbol:selectedSymbol,
+     timeframe:selectedTf
+    })
+   }
+  );
+
   var d=await r.json();
+
   if(req!==seq)return;
   if(!r.ok)throw Error(d.error||'Dashboard access denied');
+
   app.classList.remove('hidden');
   render(d);
   status.className='status';
+
  }catch(e){
   if(req!==seq)return;
   status.textContent=e.message||'Dashboard request failed.';
   status.className='status err';
  }
 }
+
+/* Market Analysis: use the existing authenticated APEX API. */
+
+async function runBias(){
+ var button=document.getElementById('runBias');
+ var output=document.getElementById('biasResult');
+ var message=document.getElementById('biasStatus');
+ var stamp=document.getElementById('biasTime');
+ var symbol=document.getElementById('biasSymbol').value;
+
+ if(!tg||!tg.initData){
+  message.textContent='Open APEX from Telegram to authenticate.';
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent='Analysing…';
+ message.textContent='APEX is analysing '+symbol+'. Please wait.';
+ output.textContent='Analysis in progress…';
+ stamp.textContent='';
+
+ try{
+  var response=await fetch(
+   'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
+   {
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({
+     action:'bias',
+     initData:tg.initData,
+     symbol:symbol
+    })
+   }
+  );
+
+  var data=await response.json();
+
+  if(!response.ok){
+   throw Error(data.error||'Market analysis request failed.');
+  }
+
+  if(data.analysis==null){
+   throw Error('The API returned no analysis content.');
+  }
+
+  output.textContent=
+   typeof data.analysis==='string'?
+    data.analysis:
+    JSON.stringify(data.analysis,null,2);
+
+  message.textContent='Analysis completed for '+symbol+'.';
+
+  stamp.textContent='Completed: '+
+   new Date(data.completed_at||Date.now()).toLocaleString();
+
+ }catch(error){
+  output.textContent='No analysis result available.';
+  message.textContent=error.message||'Analysis failed.';
+ }finally{
+  button.disabled=false;
+  button.textContent='Analyse market';
+ }
+}
+
+/* Existing dashboard navigation. */
 
 bindChartControls();
 
@@ -455,24 +1318,36 @@ document.querySelectorAll('[data-tab]').forEach(function(b){
   document.querySelectorAll('[data-tab]').forEach(function(x){
    x.classList.toggle('active',x===b);
   });
+
   document.querySelectorAll('.panel').forEach(function(x){
    x.classList.toggle('active',x.id===b.dataset.tab);
   });
  };
 });
 
+/* Existing market and timeframe controls. */
+
 document.getElementById('symbol').onchange=function(){
  selectedSymbol=this.value;
  load();
 };
+
 document.getElementById('timeframe').onchange=function(){
  selectedTf=this.value;
  load();
 };
+
 document.getElementById('refresh').onclick=load;
+
+/* New Market Analysis button. */
+
+document.getElementById('runBias').onclick=runBias;
+
+/* Start dashboard and preserve existing refresh interval. */
 
 load();
 timer=setInterval(load,30000);
+
 })();
 </script>
 </body>
