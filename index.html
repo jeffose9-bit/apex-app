@@ -1317,7 +1317,7 @@ function render(data){
  var scan=scanFor(data,selectedSymbol);
  var signal=activeSignalFor(data,selectedSymbol);
 
- var candles=(data.candles&&data.candles[selectedSymbol])||[];
+ var candles=Array.isArray(data.candles)?data.candles:((data.candles&&data.candles[selectedSymbol])||[]);
  var levels=levelList(scan);
 
  renderMarkets(data);
