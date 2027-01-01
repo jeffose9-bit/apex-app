@@ -404,7 +404,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
     </select>
 
     <button id="refresh">Refresh</button>
-   </div>
+<button id="scanNow" type="button">Scan now</button>
 
    <div class="chartWrap">
     <div id="ohlc"></div>
@@ -1413,7 +1413,45 @@ async function load(){
   if(button)button.disabled=false;
  }
 }
+async function runScan(){
+ var button=document.getElementById('scanNow');
 
+ button.disabled=true;
+ button.textContent='Scanning…';
+ status.textContent='Requesting a manual scan…';
+ status.classList.remove('err');
+
+ try{
+  var response=await fetch(
+   'https://fzqaddvchvqtfxlsiiks.supabase.co/functions/v1/apex-app',
+   {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({
+     action:'scan',
+     initData:tg&&tg.initData||''
+    })
+   }
+  );
+
+  var result=await response.json();
+
+  if(!response.ok){
+   throw new Error(result.error||'Manual scan failed');
+  }
+
+  status.textContent='Manual scan completed. Refreshing saved records…';
+  await load();
+
+ }catch(error){
+  status.textContent='Manual scan unavailable: '+error.message;
+  status.classList.add('err');
+
+ }finally{
+  button.disabled=false;
+  button.textContent='Scan now';
+ }
+   }
 async function runBias(){
  var symbol=document.getElementById('biasSymbol').value;
  var output=document.getElementById('biasResult');
@@ -1534,6 +1572,7 @@ document.getElementById('timeframe').addEventListener('change',function(){
 
 document.getElementById('chartReset').addEventListener('click',latest);
 document.getElementById('refresh').addEventListener('click',load);
+ document.getElementById('scanNow').addEventListener('click',runScan);
 document.getElementById('runBias').addEventListener('click',runBias);
 document.getElementById('runAgents').addEventListener('click',runAgents);
 
