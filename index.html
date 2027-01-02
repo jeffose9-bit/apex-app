@@ -1610,7 +1610,9 @@ function checkForUpdate(){
     })
     .then(function(data){
       if(data&&data.version&&data.version!==APP_VERSION){
-        updateNotice.style.display='flex';
+  updateNotice.style.display='flex';
+}else{
+  updateNotice.style.display='none';
       }
     })
     .catch(function(){});
