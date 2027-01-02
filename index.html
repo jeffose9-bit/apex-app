@@ -509,7 +509,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 </section>
 
 <section id="signals" class="panel">
- <div class="heading">Recent trade signals</div>
+ <div class="heading">Signal history · latest 20</div>
  <div id="signalRows"></div>
 </section>
 
@@ -1296,10 +1296,10 @@ function renderSignals(data){
  var target=document.getElementById('signalRows');
  if(!target)return;
 
- var rows=data.active_signals||[];
+ var rows=data.signals||[];
 
  if(!rows.length){
-  target.innerHTML='<div class="empty">No active saved signals.</div>';
+  target.innerHTML='<div class="empty">No saved signal history yet.</div>';
   return;
  }
 
@@ -1315,7 +1315,7 @@ function renderSignals(data){
     '<div class="metric"><div class="k">TP1</div><div class="v">'+fmt(s.take_profit_1)+'</div></div>'+
     '<div class="metric"><div class="k">TP2</div><div class="v">'+fmt(s.take_profit_2)+'</div></div>'+
    '</div>'+
-   '<div class="fine">Created: '+esc(s.created_at||'—')+'</div>'+
+   '<div class="fine">Created: '+esc(s.created_at||'—')+' · Closed: '+esc(s.closed_at||'—')+'</div>'+
   '</div>';
  }).join('');
 }
